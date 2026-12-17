@@ -114,6 +114,9 @@ const API = {
     post('pharmacy', 'placeOrder', { cart, payment_method, prescription_id }).order_id,
   updateOrder: (id, patch) => post('pharmacy', 'updateOrder', { id, ...patch }),
 
+  /* admin dashboard: analytics.php (all totals done with SQL GROUP BY) */
+  analytics: () => get('analytics', 'dashboard'),
+
   /* home lab tests: labs.php */
   tests: () => get('labs', 'tests'),
   addTest: row => post('labs', 'addTest', row),

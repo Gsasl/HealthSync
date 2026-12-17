@@ -204,28 +204,22 @@ const doctor = {
 const assignSelect = (act, id, type, current) => `<select data-change="${act}" data-id="${id}" aria-label="Assign staff"><option value="">Unassigned</option>${API.staff(type).map(s => `<option value="${s.user_id}" ${s.user_id === current ? 'selected' : ''} ${!s.is_available && s.user_id !== current ? 'disabled' : ''}>${esc(s.name)}${s.is_available ? '' : ' (unavailable)'}</option>`).join('')}</select>`;
 const admin = {
   home() {
-    const orders = API.orders(o => o.order_status !== 'Cancelled');
-    const month = {}, cat = {}, spend = {}, visits = {};
-    for (const o of orders) {
-      month[o.order_date.slice(0, 7)] = (month[o.order_date.slice(0, 7)] || 0) + o.total_amount;
-      spend[o.patient_id] = (spend[o.patient_id] || 0) + o.total_amount;
-      for (const i of o.items) cat[i.category] = (cat[i.category] || 0) + i.quantity;
-    }
-    for (const a of API.appointments(a => a.status === 'Completed')) visits[a.doctor_id] = (visits[a.doctor_id] || 0) + 1;
+    const d = API.analytics(); // every number here is worked out by SQL in backend/analytics.php
+    const pairs = (rows, key, value) => Object.fromEntries(rows.map(r => [r[key], r[value]]));
     const chart = (title, obj, name, fmt, sortKey) => {
       const e = Object.entries(obj).sort(sortKey ? (a, b) => a[0].localeCompare(b[0]) : (a, b) => b[1] - a[1]).slice(0, 6), max = Math.max(1, ...e.map(x => x[1]));
       return `<div class="card"><h3>${title}</h3>${e.map(([k, v]) => `<div><div class="row between small"><span>${esc(name(k))}</span><b>${fmt(v)}</b></div><div class="bar" style="width:${v / max * 100}%"></div></div>`).join('') || '<span class="muted">No data</span>'}</div>`;
     };
     return head('Dashboard', 'Revenue excludes cancelled orders.') + `
       <div class="grid">
-        ${stat('medicines', 'Medicine revenue', tk(orders.reduce((s, o) => s + o.total_amount, 0)))}
-        ${stat('orders', 'Orders', orders.length, 'orders')}
-        ${stat('labs', 'Lab bookings', API.bookings(b => b.status !== 'Cancelled').length, 'labs')}
+        ${stat('medicines', 'Medicine revenue', tk(d.revenue))}
+        ${stat('orders', 'Orders', d.orders, 'orders')}
+        ${stat('labs', 'Lab bookings', d.lab_bookings, 'labs')}
       </div><h2>Analytics</h2><div class="grid">
-        ${chart('Monthly revenue', month, k => k, tk, true)}
-        ${chart('Top-selling categories', cat, k => k, v => v + ' units')}
-        ${chart('Completed consultations', visits, k => 'Dr. ' + API.name(+k), v => v)}
-        ${chart('High-value patients', spend, k => API.name(+k), tk)}
+        ${chart('Monthly revenue', pairs(d.monthly, 'month', 'revenue'), k => k, tk, true)}
+        ${chart('Top-selling categories', pairs(d.categories, 'category', 'units'), k => k, v => v + ' units')}
+        ${chart('Completed consultations', pairs(d.consultations, 'doctor', 'visits'), k => k, v => v)}
+        ${chart('High-value patients', pairs(d.patients, 'patient', 'spent'), k => k, tk)}
       </div>`;
   },
   orders() {

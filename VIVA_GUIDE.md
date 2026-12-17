@@ -76,6 +76,7 @@ Each person owns **one PHP file**: the screens it powers, every SQL query in it,
 | **B. Pharmacy & orders** | `backend/pharmacy.php` | Medicines, cart and checkout, my orders, admin orders, inventory, catalog, rider deliveries | LEFT JOIN + GROUP BY + SUM, **transaction**, `SELECT … FOR UPDATE`, view `v_order_totals`, first-expiry-first-out stock |
 | **C. Records & prescriptions** | `backend/records.php` | Health record, prescriptions, doctor writes a prescription, safety review | M:N bridge table, transaction, `EXISTS` subqueries for who-may-see-what, view `v_user_age` |
 | **D. Labs + sign-in** | `backend/labs.php` + `backend/auth.php` | Home lab tests, admin lab bookings, collector jobs, sign in, sign up, profile | INSERT…SELECT (price snapshot), password hashing, sessions, transaction on sign-up, LEFT JOIN for overlapping roles |
+| **B or D. Analytics** (feature 13) | `backend/analytics.php` | Admin dashboard | GROUP BY + SUM/COUNT, 4-table JOIN, a subquery with ORDER BY … LIMIT, aggregating over a view |
 | **Everyone** | `backend/db.php`, `frontend/js/api.js` | everything | prepared statements, error codes, strict mode |
 
 ---
@@ -216,6 +217,22 @@ COMMIT          — any error anywhere → ROLLBACK, nothing changes
   | anyone else | name and roles only |
 
   You always see your own full row. A doctor gets a patient's details from `records.php?action=patient`, which checks the doctor has an appointment with that patient.
+
+### Analytics: `analytics.php` (feature 13)
+
+One action, `dashboard` (admin only). **Every number on the admin dashboard is worked out by MySQL**, so the screen only draws the bars. Cancelled orders and bookings are left out everywhere with `WHERE … <> 'Cancelled'`.
+
+| Card | SQL idea |
+|---|---|
+| Revenue, order count | `COUNT(*)` and `SUM(total_amount)` over the view `v_order_totals` |
+| Monthly revenue | `GROUP BY DATE_FORMAT(order_date, '%Y-%m')`. An **inner query** takes the 6 newest months (`ORDER BY month DESC LIMIT 6`), then the outer query sorts them oldest first |
+| Top-selling categories | `Order_Items → Order → Medicine → Generic_Drug` (4-table JOIN), then `GROUP BY g.category` with `SUM(quantity)` |
+| Completed consultations | `Appointment JOIN User`, `WHERE status = 'Completed'`, `GROUP BY doctor`, `COUNT(*)` |
+| High-value patients | `v_order_totals JOIN User`, `GROUP BY patient`, `SUM(total_amount)`, `ORDER BY spent DESC LIMIT 6` |
+
+Why GROUP BY includes the name columns too (`GROUP BY a.doctor_id, u.first_name, u.last_name`): in strict SQL, every selected column must either be grouped or aggregated. MySQL 8's `ONLY_FULL_GROUP_BY` mode enforces this, and your hosting server might run MySQL 8.
+
+We checked the SQL against the old JavaScript version of the dashboard on the seed data. All 7 numbers matched exactly.
 
 ---
 
@@ -389,6 +406,7 @@ The examiner may say "change X now". Practise each one. Hints are in the collaps
 26. **What is CSRF, and how do you stop it?** Cross-site request forgery: another website makes your browser send a request to our site while you're logged in, and the browser attaches your cookie. We accept only JSON requests (a cross-site JSON request needs our permission, which we never give), and the session cookie is `SameSite=Lax` and `HttpOnly`.
 27. **Can a patient buy a prescription-only medicine twice with one prescription?** No. `placeOrder` checks earlier non-cancelled orders on that prescription and locks the prescription row with `FOR UPDATE`, so two orders can't race past the check.
 28. **Can a patient see other patients' details or appointments?** No. `auth.php` sends other users' names and roles only. `appointments` returns only your own rows. The booking form uses `takenSlots`, which returns times without patient ids.
+29. **Where's the SQL behind your dashboard?** In `backend/analytics.php`. Each chart is one GROUP BY query (monthly revenue, top categories, consultations per doctor, top patients). The browser only draws the bars.
 
 ---
 
@@ -414,6 +432,7 @@ The examiner may say "change X now". Practise each one. Hints are in the collaps
 | `backend/records.php` | **new**: health record, prescriptions |
 | `backend/pharmacy.php` | **new**: medicines, stock, orders |
 | `backend/labs.php` | **new**: lab tests and bookings |
+| `backend/analytics.php` | **new**: admin dashboard numbers, all SQL GROUP BY |
 | `frontend/js/api.js` | rewritten: talks to PHP instead of localStorage |
 | `frontend/js/app.js` | 6 small edits (password on login, demo logins, logout ×2, profile, booking form uses `takenSlots`) |
 | `frontend/index.html` | stopped loading `data.js` |
