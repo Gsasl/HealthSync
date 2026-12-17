@@ -21,13 +21,16 @@ Every role also has a Profile screen.
 
 ## Files
 
-- `js/api.js` - the only file that touches data. **Backend: replace the functions in `API` with `fetch()` calls.** Column names match the schema.
+- `js/api.js` - the data layer. **Backend: replace the functions in `API` with `fetch()` calls.** Column names match the schema.
 - `js/app.js` - screens and routing
 - `js/data.js` - generated from the SQL: `python3 frontend/tools/sql_to_data.py`
+- `js/ux.js` - icons on buttons, page hints, home shortcuts, steps and illustrations
 - `css/style.css` - styles
+- `fonts/` - Inter, bundled so it works offline
 
 ## Notes for the backend
 
+- almost all data goes through `js/api.js`, but the profile page in `js/app.js` reads the role tables from `db` directly (look for `db[t]`). move that into the api when you hook it up.
 - All checks here (roles, Rx validation, stock, slot uniqueness, verified doctor) are for the UI only. The server must enforce them again.
 - `Prescription.doctor_id` is `NOT NULL`, so a patient-uploaded prescription scan cannot validate an order. Scans are stored as `External_Report` history for now.
 - There is no discount column, so the UI has price editing but no discounts.
