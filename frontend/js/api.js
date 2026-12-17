@@ -37,7 +37,23 @@ const API = {
     save(); return API.user(user_id);
   },
 
+  updateUser(id, patch, extra) {
+    for (const k of ['email', 'phone'])
+      if (db.User.some(x => x.user_id !== id && x[k] === patch[k])) fail('That ' + k + ' is already registered.');
+    Object.assign(API.user(id), patch);
+    for (const [t, cols] of Object.entries(extra)) Object.assign(db[t].find(r => r.user_id === id), cols);
+    save();
+  },
+
   /* doctors & appointments */
+  locations: () => db.Chamber_Location,
+  saveChamber(doctor_id, chamber_no, row, location) {
+    const loc = db.Chamber_Location.find(l => l.chamber_name === row.chamber_name);
+    if (!loc) { if (!location) fail('Enter the address of the new chamber.'); db.Chamber_Location.push({ chamber_name: row.chamber_name, location }); }
+    if (chamber_no) Object.assign(db.Chamber.find(c => c.doctor_id === doctor_id && c.chamber_no === chamber_no), row);
+    else db.Chamber.push({ doctor_id, chamber_no: Math.max(0, ...db.Chamber.filter(c => c.doctor_id === doctor_id).map(c => c.chamber_no)) + 1, ...row });
+    save();
+  },
   doctors: () => db.Doctor.map(d => ({ ...d, name: API.name(d.user_id), chambers: API.chambers(d.user_id) })),
   chambers: id => db.Chamber.filter(c => c.doctor_id === id)
     .map(c => ({ ...c, location: db.Chamber_Location.find(l => l.chamber_name === c.chamber_name)?.location })),
@@ -98,6 +114,20 @@ const API = {
     db.Prescription.push({ prescription_id, issue_date: today(), status: 'Active', ...rx });
     for (const i of items) db.Prescription_Medicine.push({ prescription_id, ...i });
     save();
+  },
+
+  setRxStatus(id, status) { db.Prescription.find(p => p.prescription_id === id).status = status; save(); },
+
+  /* catalog */
+  generics: () => db.Generic_Drug,
+  addGeneric(row) {
+    if (db.Generic_Drug.some(g => g.generic_name.toLowerCase() === row.generic_name.toLowerCase())) fail('That generic drug already exists.');
+    db.Generic_Drug.push(row); save();
+  },
+  addMedicine(row) { db.Medicine.push({ medicine_id: nextId('Medicine', 'medicine_id'), ...row }); save(); },
+  addTest(row) {
+    if (db.Lab_Test.some(t => t.test_name.toLowerCase() === row.test_name.toLowerCase())) fail('That test already exists.');
+    db.Lab_Test.push({ test_id: nextId('Lab_Test', 'test_id'), ...row }); save();
   },
 
   /* orders */
