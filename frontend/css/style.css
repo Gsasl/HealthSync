@@ -237,9 +237,47 @@ dialog[open] { animation: pop .22s ease; }
   .f2 { margin-left: 70px; animation-delay: -2.3s; } .f3 { margin-left: 25px; animation-delay: -4.6s; }
   .prog { display: flex; gap: 5px; margin-top: 7px; }
   .prog i { width: 30px; height: 6px; border-radius: 9px; background: #7df0d9; } .prog i.off { background: rgb(255 255 255 / .25); }
-  @keyframes float { 50% { transform: translateY(-9px); } }
+  @keyframes float { 50% { transform: translateY(-4px); } }
 }
 :root[data-theme=dark] { --bg: #000000; --card: #0e1110; --line: #232c2a; }
 [data-theme=dark] .auth { background: var(--bg); }
 @media (max-width: 999px) { [data-theme=dark] .auth { background: linear-gradient(155deg, #0c6d5d, #000 95%) top / 100% 320px no-repeat, #000 !important; } }
 [data-theme=dark] .field input { background: #000; }
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  main.enter > * { animation: up .22s ease-out backwards; }
+  main.enter > :nth-child(2) { animation-delay: .02s; }
+  main.enter > :nth-child(3) { animation-delay: .04s; }
+  main.enter > :nth-child(n+4) { animation-delay: .06s; }
+  main.enter .grid > * { animation: up .22s ease-out backwards; }
+  main.enter .grid > :nth-child(2) { animation-delay: .02s; }
+  main.enter .grid > :nth-child(3) { animation-delay: .04s; }
+  main.enter .grid > :nth-child(4) { animation-delay: .06s; }
+  main.enter .grid > :nth-child(n+5) { animation-delay: .08s; }
+  main.enter .bar { animation: grow .35s ease-out backwards; }
+  main.enter .track i.on { animation: fill .2s ease backwards; transform-origin: left; }
+  main.enter .track i.on:nth-child(1) { animation-delay: 0s; }
+  main.enter .track i.on:nth-child(2) { animation-delay: .06s; }
+  main.enter .track i.on:nth-child(3) { animation-delay: .12s; }
+  main.enter .track i.on:nth-child(4) { animation-delay: .18s; }
+  .auth > .card { animation: up .22s ease-out backwards; }
+  .hero .pitch { animation: up .25s ease-out backwards; }
+  .btn.bump { animation: bump .22s ease; }
+  .sheet.open { animation: sheet .16s ease-out; transform-origin: bottom right; }
+  .nav a svg, .tabs svg, .demo .di { transition: transform .18s ease; }
+  .nav a:hover svg, .demo .btn:hover .di { transform: scale(1.05); }
+  .tabs > .on svg { animation: pop-icon .2s ease-out; }
+  .theme svg { animation: spin-in .22s ease; }
+  .theme { transition: transform .2s ease; }
+  .theme:active { transform: scale(.9); }
+  details[open] > :not(summary) { animation: up .25s ease backwards; }
+  .alert { animation: up .3s ease backwards; }
+}
+@keyframes up { from { opacity: 0; transform: translateY(4px); } }
+@keyframes grow { from { width: 0; } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes bump { 40% { transform: scale(1.04); } }
+@keyframes sheet { from { opacity: 0; transform: translateY(3px) scale(.98); } }
+@keyframes pop-icon { from { transform: scale(.9); } }
+@keyframes spin-in { from { opacity: 0; transform: rotate(-25deg) scale(.9); } }

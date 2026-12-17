@@ -326,6 +326,7 @@ const actions = {
     if ((cart[m.medicine_id] || 0) >= m.stock) return toast('No more in stock', true);
     cart[m.medicine_id] = (cart[m.medicine_id] || 0) + 1; keepCart();
     $('#count').textContent = Object.values(cart).reduce((a, b) => a + b, 0);
+    const b = $('#count').parentElement; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
     toast(m.brand_name + ' added to cart');
   },
   signout() { session = null; cart = {}; keep(); render(); },
@@ -538,8 +539,9 @@ function tabbar(nav, page) { // phone: up to 5 tabs, the rest under "More"
   return `<nav class="tabs">${main.map(([k, n]) => link(k, n, page)).join('')}${fits ? '' : `<button data-act="more" class="${rest.some(([k]) => k === page) ? 'on' : ''}">${ICONS.more}<span>More</span></button>`}</nav>
     ${fits ? '' : `<div class="sheet">${rest.map(([k, n]) => link(k, n, page)).join('')}</div>`}`;
 }
+let lastScreen = '';
 function render() {
-  if (!session || !API.user(session.id)) return authScreen(false);
+  if (!session || !API.user(session.id)) { lastScreen = ''; return authScreen(false); }
   const role = ROLES[session.role], roles = API.roles(session.id);
   let [page, arg] = (location.hash.slice(1) || 'home').split('/');
   if (!Object.hasOwn(role.views, page)) page = 'home';
@@ -549,6 +551,8 @@ function render() {
       ${roles.length > 1 ? `<select id="role" aria-label="Switch role">${opts(roles, session.role)}</select>` : `<div class="muted">${label(session.role)}</div>`}
       <button class="btn ghost" id="out">Sign out</button></div></aside>
     <main>${role.views[page](arg)}</main>${tabbar(role.nav, page)}</div>`;
+  const screen = session.id + session.role + page + (arg || ''); // animate on navigation only, not after every save
+  if (screen !== lastScreen) { lastScreen = screen; const m = $('main'); m.classList.add('enter'); setTimeout(() => m.classList.remove('enter'), 1100); }
   $('#out').onclick = () => { session = null; cart = {}; keep(); render(); };
   if ($('#role')) $('#role').onchange = e => switchRole(e.target.value);
   wire(page);
@@ -562,8 +566,8 @@ function paintTheme() {
 }
 $('#theme').onclick = () => {
   const r = document.documentElement;
-  localStorage.setItem('healthsync-theme', r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark');
-  paintTheme();
+  const flip = () => { localStorage.setItem('healthsync-theme', r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'); paintTheme(); };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(flip); else flip();
 };
 paintTheme();
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
