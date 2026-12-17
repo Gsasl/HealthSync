@@ -6,13 +6,17 @@ Plain HTML, CSS and JavaScript. No install, no build step.
 
 It runs on the seed data from `DB/HealthSync_db_1.sql` and keeps changes in the browser's localStorage. Use the demo buttons on the sign-in page. Passwords are not checked until a backend exists.
 
+Layouts: bottom tabs on phones, icon rail on tablets, full sidebar on desktop.
+
 ## Screens
+
+Every role also has a Profile screen.
 
 | Role | Screens |
 |---|---|
 | Patient | home with refill reminders, doctor search and booking, appointments, health record, prescriptions, medicines with cheaper generics, cart and checkout (Rx validated), orders, home lab tests |
-| Doctor | appointments, patient record, write prescription (allergy and duplicate-generic warnings), issued prescriptions, chambers |
-| Admin | analytics dashboard, orders and rider assignment, lab bookings and reports, inventory and expiry alerts, prescription safety review, doctor verification |
+| Doctor | appointments, patient record, write prescription (allergy and duplicate-generic warnings), issued prescriptions with status, add/edit chambers |
+| Admin | analytics dashboard, orders and rider assignment, lab bookings and reports, inventory and expiry alerts, catalog (medicines, generic drugs, lab tests), prescription safety review, doctor verification |
 | Field staff | assigned deliveries or sample collections, status updates, availability |
 
 ## Files
