@@ -45,8 +45,9 @@ case 'placeOrder':
     // goes down, or (on any error) nothing changes at all.
     $db->begin_transaction();
     try {
-        if ($rx && !select_one("SELECT 1 FROM Prescription WHERE prescription_id = ? AND patient_id = ? AND status = 'Active'",
-                               [$rx, me()]))
+        // FOR UPDATE locks the prescription until COMMIT, so two orders can't use it at the same moment.
+        if ($rx && !select_one("SELECT 1 FROM Prescription WHERE prescription_id = ? AND patient_id = ? AND status = 'Active'
+                                FOR UPDATE", [$rx, me()]))
             fail('That prescription is not active, or it is not yours.');
 
         $lines = [];
@@ -69,6 +70,12 @@ case 'placeOrder':
             if ($med['requires_prescription'] && !($rx && select_one(
                     "SELECT 1 FROM Prescription_Medicine WHERE prescription_id = ? AND medicine_id = ?", [$rx, $medicine_id])))
                 fail("{$med['brand_name']} needs an active prescription that includes it.");
+            // One prescription lets you buy each prescription-only medicine once (the schema has no
+            // "prescribed quantity" column, so we can't allow partial refills). Cancelled orders don't count.
+            if ($med['requires_prescription'] && select_one(
+                    "SELECT 1 FROM Order_Items i JOIN `Order` o ON o.order_id = i.order_id
+                     WHERE o.prescription_id = ? AND i.medicine_id = ? AND o.order_status <> 'Cancelled'", [$rx, $medicine_id]))
+                fail("{$med['brand_name']} was already bought with prescription #$rx. Ask your doctor for a new prescription.");
             $lines[] = ['medicine_id' => $medicine_id, 'qty' => $qty, 'price' => $med['unit_price'], 'batches' => $batches];
         }
 

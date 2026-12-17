@@ -19,6 +19,9 @@ const DB_NAME = 'healthsync';
 date_default_timezone_set('Asia/Dhaka'); // XAMPP's PHP defaults to Europe/Berlin
 ini_set('display_errors', '0');          // errors go out as JSON, not as HTML
 header('Content-Type: application/json');
+// The session cookie: JavaScript can't read it (httponly), and other websites can't send it with
+// their POSTs (samesite). On a real HTTPS server also add 'secure' => true.
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
 session_start();                         // remembers who is signed in ($_SESSION['user_id'])
 
 class AppError extends Exception {}
@@ -112,6 +115,10 @@ function duplicate_key(Throwable $e) {
 }
 
 /* Read the request. */
+// Only JSON requests are accepted. A form on another website can't send Content-Type: application/json
+// to us without the browser asking our permission first (which we never give), so this blocks
+// cross-site request forgery (CSRF): another site making your browser act while you're signed in here.
+if (!str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) fail('Requests must be JSON.', 415);
 $action = $_GET['action'] ?? '';
 $in = json_decode(file_get_contents('php://input'), true) ?? [];
 

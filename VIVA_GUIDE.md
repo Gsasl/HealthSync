@@ -164,11 +164,11 @@ GROUP BY m.medicine_id, g.generic_name
 `placeOrder`, the most important write. **It's one transaction:**
 ```
 BEGIN
-  check the prescription (if given) is Active and yours
+  check the prescription (if given) is Active and yours   ← FOR UPDATE: locked until COMMIT
   for each cart line:
       read price + requires_prescription from the DB   ← never trust the browser's price
       SELECT batches ... ORDER BY expiry_date FOR UPDATE   ← lock the stock rows
-      enough stock?  needs Rx and Rx includes it?
+      enough stock?  needs Rx and Rx includes it?  already bought with this Rx?
   INSERT INTO `Order`             (status gets DEFAULT 'Pending')
   INSERT INTO Order_Items ...     (price copied in: old orders keep old prices)
   UPDATE Medicine_Batch SET stock_qty = stock_qty - ?   (oldest expiry first = FEFO)
@@ -249,6 +249,8 @@ COMMIT          — any error anywhere → ROLLBACK, nothing changes
 | Only verified doctors can be booked or prescribe | **PHP** | a foreign key can't look at `is_verified` in another table |
 | Rider must be a Delivery_Rider, collector a Lab_Collector | **PHP** | a foreign key only checks the person is in `Field_Staff` |
 | Rx-only medicine needs an active prescription that includes it | **PHP** (in the order transaction) | needs several tables |
+| One prescription buys each Rx-only medicine **once** (cancelled orders don't count) | **PHP** + `FOR UPDATE` on the prescription | there's no "prescribed quantity" column, so partial refills can't be tracked |
+| Requests must be JSON (blocks cross-site request forgery) | **PHP** (`db.php`) | a form on another website can't send `Content-Type: application/json` to us |
 | Enough stock, and FEFO deduction | **PHP** + `FOR UPDATE` | sums several batch rows |
 | You can only change **your own** things | **PHP** | `WHERE … = me()` + `need_role()` |
 | Slot must be within visiting hours | **browser only** (for now) | `visiting_hours` is free text like `'Sat-Wed 5:00 PM - 9:00 PM'` |
@@ -384,7 +386,9 @@ The examiner may say "change X now". Practise each one. Hints are in the collaps
 23. **What happens if MySQL is down?** `db.php` catches error 2002 and the screen shows "Cannot reach MySQL…".
 24. **Is the frontend checking enough?** No. Frontend checks only make the screens friendlier. Every important rule is checked again in PHP or the database, because requests can be sent without our website.
 25. **Why are table names in backticks (`` `User` ``, `` `Order` ``)?** `USER` and `ORDER` are SQL keywords (`ORDER BY`), so they have to be quoted.
-26. **Can a patient see other patients' details or appointments?** No. `auth.php` sends other users' names and roles only. `appointments` returns only your own rows. The booking form uses `takenSlots`, which returns times without patient ids.
+26. **What is CSRF, and how do you stop it?** Cross-site request forgery: another website makes your browser send a request to our site while you're logged in, and the browser attaches your cookie. We accept only JSON requests (a cross-site JSON request needs our permission, which we never give), and the session cookie is `SameSite=Lax` and `HttpOnly`.
+27. **Can a patient buy a prescription-only medicine twice with one prescription?** No. `placeOrder` checks earlier non-cancelled orders on that prescription and locks the prescription row with `FOR UPDATE`, so two orders can't race past the check.
+28. **Can a patient see other patients' details or appointments?** No. `auth.php` sends other users' names and roles only. `appointments` returns only your own rows. The booking form uses `takenSlots`, which returns times without patient ids.
 
 ---
 
@@ -395,6 +399,7 @@ The examiner may say "change X now". Practise each one. Hints are in the collaps
 - The visiting-hours check happens only in the browser. A server check would need PHP to parse the `visiting_hours` text the same way `parseHours()` does in `app.js`.
 - Cancelling an order doesn't return its stock (drill 5).
 - The database settings in `db.php` are XAMPP's defaults (root, no password). The real server needs its own user and password.
+- **Before putting this on a public website (craftik.bd):** every seed account, **including Admin**, has the published password `demo123`, and the sign-in page has one-tap demo buttons. On a public site anyone could log in as Admin. Change the admin password (and remove the demo buttons) first, and add `'secure' => true` to the session cookie settings in `db.php` when the site uses HTTPS.
 
 ---
 
