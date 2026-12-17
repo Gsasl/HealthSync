@@ -30,10 +30,18 @@ const ICONS = {
   profile: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
   more: I('<path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3"/>'),
 };
+const av = name => `<span class="av" aria-hidden="true">${esc(name.replace(/^Dr\. /, '').split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`;
+const stat = (icon, lab, val, href) => `<${href ? `a href="#${href}"` : 'div'} class="card stat"><span class="ico">${ICONS[icon]}</span><span class="muted small">${lab}</span><b>${val}</b></${href ? 'a' : 'div'}>`;
+function track(status) {
+  if (status === 'Cancelled') return badge(status);
+  const steps = ['Pending', 'Verified', 'Dispatched', 'Delivered'], at = steps.indexOf(status);
+  return `<div class="track" role="img" aria-label="${status}, step ${at + 1} of 4">${steps.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}<span>${status}</span></div>`;
+}
 let session = JSON.parse(localStorage.getItem('healthsync-session') || 'null');
-let cart = {};
+let cart = JSON.parse(localStorage.getItem('healthsync-cart') || '{}');
 const me = () => session.id;
-const keep = () => localStorage.setItem('healthsync-session', JSON.stringify(session));
+const keep = () => { localStorage.setItem('healthsync-session', JSON.stringify(session)); keepCart(); };
+const keepCart = () => localStorage.setItem('healthsync-cart', JSON.stringify(cart));
 
 function toast(msg, bad) {
   $('.toast')?.remove();
@@ -44,9 +52,9 @@ function run(fn, ok) {
   try { fn(); $('#modal').close(); render(); if (ok) toast(ok); }
   catch (e) { $('#modal').close(); toast(e.message, true); }
 }
-function modal(html, onSubmit) {
+function modal(html, onSubmit, submit = 'Save') {
   const d = $('#modal');
-  d.innerHTML = `<form class="stack">${html}<div class="row"><button class="btn">${onSubmit ? 'Save' : 'OK'}</button><button type="button" class="btn ghost" data-close>Cancel</button></div></form>`;
+  d.innerHTML = `<form class="stack">${html}<div class="row"><button class="btn">${onSubmit ? submit : 'OK'}</button><button type="button" class="btn ghost" data-close>Cancel</button></div></form>`;
   $('[data-close]', d).onclick = () => d.close();
   $('form', d).onsubmit = e => { e.preventDefault(); onSubmit ? onSubmit(new FormData(e.target), e.target) : d.close(); };
   d.showModal(); return d;
@@ -74,15 +82,16 @@ const patient = {
     const refills = API.prescriptions(p => p.patient_id === id && p.status === 'Active').flatMap(p => p.items.map(i => ({ ...i, due: addDays(p.issue_date, i.duration_days) }))).sort((a, b) => a.due.localeCompare(b.due));
     return head(`Hi, ${esc(API.user(id).first_name)}`, 'Here is what is coming up.') + `
       <div class="grid">
-        <a class="card stat" style="text-decoration:none;color:inherit" href="#appointments"><span class="muted">Upcoming appointments</span><b>${appts.length}</b></a>
-        <a class="card stat" style="text-decoration:none;color:inherit" href="#orders"><span class="muted">Orders in progress</span><b>${orders.length}</b></a>
-        <a class="card stat" style="text-decoration:none;color:inherit" href="#labs"><span class="muted">Lab reports ready</span><b>${API.bookings(b => b.patient_id === id && b.status === 'Report_Ready').length}</b></a>
+        ${stat('appointments', 'Upcoming appointments', appts.length, 'appointments')}
+        ${stat('orders', 'Orders in progress', orders.length, 'orders')}
+        ${stat('labs', 'Lab reports ready', API.bookings(b => b.patient_id === id && b.status === 'Report_Ready').length, 'labs')}
       </div>
       <h2>Refill and dosage reminders</h2>
       ${table(['Medicine', 'Dosage', 'Refill by'], refills.map(r => [esc(r.brand_name), esc(r.dosage), `${day(r.due)} ${r.due < t ? '<span class="badge bad">Overdue</span>' : r.due <= addDays(t, 7) ? '<span class="badge warn">This week</span>' : ''}`]))}`;
   },
   doctors() {
-    return head('Find a doctor', 'Filter by specialization, hospital or fee.') + `
+    return head('Find a doctor', 'Search by name, or filter by specialization, hospital and fee.') + `
+      <input id="dq" type="search" placeholder="Search doctors…" aria-label="Search doctors" style="margin-bottom:10px">
       <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin-bottom:14px">
         <select id="spec" aria-label="Specialization"><option value="">All specializations</option>${opts([...new Set(API.doctors().map(d => d.specialization))])}</select>
         <select id="hosp" aria-label="Hospital"><option value="">All hospitals</option>${opts([...new Set(API.doctors().flatMap(d => d.chambers.map(c => c.chamber_name)))])}</select>
@@ -129,7 +138,7 @@ const patient = {
         <button class="btn">Place order</button></form>`;
   },
   orders() {
-    return head('My orders') + table(['Order', 'Date', 'Items', 'Total', 'Payment', 'Status'], API.orders(o => o.patient_id === me()).map(o => ['#' + o.order_id, day(o.order_date), o.items.map(i => `${esc(i.brand_name)} × ${i.quantity}`).join('<br>'), tk(o.total_amount), esc(o.payment_method), badge(o.order_status)]));
+    return head('My orders') + table(['Order', 'Date', 'Items', 'Total', 'Payment', 'Status'], API.orders(o => o.patient_id === me()).map(o => ['#' + o.order_id, day(o.order_date), o.items.map(i => `${esc(i.brand_name)} × ${i.quantity}`).join('<br>'), tk(o.total_amount), esc(o.payment_method), track(o.order_status)]));
   },
   labs() {
     return head('Home lab tests', 'Pick your tests and a collection slot.') + `
@@ -197,9 +206,9 @@ const admin = {
     };
     return head('Dashboard', 'Revenue excludes cancelled orders.') + `
       <div class="grid">
-        <div class="card stat"><span class="muted">Medicine revenue</span><b>${tk(orders.reduce((s, o) => s + o.total_amount, 0))}</b></div>
-        <div class="card stat"><span class="muted">Orders</span><b>${orders.length}</b></div>
-        <div class="card stat"><span class="muted">Lab bookings</span><b>${API.bookings(b => b.status !== 'Cancelled').length}</b></div>
+        ${stat('medicines', 'Medicine revenue', tk(orders.reduce((s, o) => s + o.total_amount, 0)))}
+        ${stat('orders', 'Orders', orders.length, 'orders')}
+        ${stat('labs', 'Lab bookings', API.bookings(b => b.status !== 'Cancelled').length, 'labs')}
       </div><h2>Analytics</h2><div class="grid">
         ${chart('Monthly revenue', month, k => k, tk, true)}
         ${chart('Top-selling categories', cat, k => k, v => v + ' units')}
@@ -297,12 +306,13 @@ const actions = {
   qty(el) {
     const id = num(el), n = (cart[id] || 0) + +el.dataset.d;
     if (n <= 0) delete cart[id]; else cart[id] = Math.min(n, API.medicine(id).stock);
+    keepCart();
     render();
   },
   add(el) {
     const m = API.medicine(num(el));
     if ((cart[m.medicine_id] || 0) >= m.stock) return toast('No more in stock', true);
-    cart[m.medicine_id] = (cart[m.medicine_id] || 0) + 1;
+    cart[m.medicine_id] = (cart[m.medicine_id] || 0) + 1; keepCart();
     $('#count').textContent = Object.values(cart).reduce((a, b) => a + b, 0);
     toast(m.brand_name + ' added to cart');
   },
@@ -371,7 +381,7 @@ const actions = {
     const d = modal(`<h3>Book Dr. ${esc(API.name(c.doctor_id))}</h3><div class="muted small">${esc(c.chamber_name)} · ${esc(c.visiting_hours)} · ${tk(c.consultation_fee)}</div>
       <label class="f">Date<input name="date" type="date" min="${today()}" required></label>
       <label class="f">Time slot<select name="slot" required><option value="">Pick a date first</option></select></label>`,
-      f => run(() => API.book({ patient_id: me(), doctor_id: c.doctor_id, chamber_no: c.chamber_no, appointment_date: f.get('date'), time_slot: f.get('slot') }), 'Appointment booked'));
+      f => run(() => API.book({ patient_id: me(), doctor_id: c.doctor_id, chamber_no: c.chamber_no, appointment_date: f.get('date'), time_slot: f.get('slot') }), 'Appointment booked'), 'Confirm booking');
     $('[name=date]', d).onchange = e => {
       const date = e.target.value, open = h.days.includes(new Date(date + 'T00:00:00').getDay());
       const taken = new Set(API.appointments(a => a.doctor_id === c.doctor_id && a.chamber_no === c.chamber_no && a.appointment_date === date).map(a => a.time_slot));
@@ -390,7 +400,7 @@ const actions = {
       <div id="lines" style="display:grid;gap:10px">${line()}</div>
       <div><button type="button" class="btn ghost" id="more">+ Another medicine</button></div><div id="warns" style="display:grid;gap:8px"></div>`,
       f => run(() => API.issue({ diagnosis: f.get('dx').trim(), patient_id: pid, doctor_id: me() },
-        [...d.querySelectorAll('.rxline')].map(l => ({ medicine_id: +$('.med', l).value, dosage: $('.dose', l).value.trim(), duration_days: +$('.days', l).value }))), 'Prescription issued'));
+        [...d.querySelectorAll('.rxline')].map(l => ({ medicine_id: +$('.med', l).value, dosage: $('.dose', l).value.trim(), duration_days: +$('.days', l).value }))), 'Prescription issued'), 'Issue prescription');
     const check = () => $('#warns', d).innerHTML = API.warnings(pid, [...d.querySelectorAll('.med')].map(s => +s.value), me()).map(w => `<div class="alert bad">⚠ ${esc(w.text)}</div>`).join('');
     $('#more', d).onclick = () => { $('#lines', d).insertAdjacentHTML('beforeend', line()); check(); };
     $('#lines', d).onchange = check; check();
@@ -420,13 +430,13 @@ function wire(page) {
   if (session.role !== 'Patient') return;
   if (page === 'doctors') {
     const draw = () => {
-      const s = $('#spec').value, h = $('#hosp').value, max = +$('#fee').value || Infinity;
-      const cards = API.doctors().filter(d => d.is_verified && d.user_id !== me() && (!s || d.specialization === s))
+      const q = $('#dq').value.trim().toLowerCase(), s = $('#spec').value, h = $('#hosp').value, max = +$('#fee').value || Infinity;
+      const cards = API.doctors().filter(d => d.is_verified && d.user_id !== me() && d.name.toLowerCase().includes(q) && (!s || d.specialization === s))
         .map(d => ({ ...d, chambers: d.chambers.filter(c => (!h || c.chamber_name === h) && c.consultation_fee <= max) })).filter(d => d.chambers.length);
-      $('#list').innerHTML = cards.map(d => `<div class="card"><div class="row between"><h3>Dr. ${esc(d.name)}</h3><span class="badge ok">BMDC verified</span></div><div class="muted small">${esc(d.specialization)}</div>
+      $('#list').innerHTML = cards.map(d => `<div class="card"><div class="person">${av(d.name)}<div><h3>Dr. ${esc(d.name)}</h3><div class="muted small">${esc(d.specialization)}</div></div></div><div><span class="badge ok">✓ BMDC verified</span></div>
         ${d.chambers.map(c => `<div class="row between" style="border-top:1px solid var(--line);padding-top:10px"><div class="small" style="flex:1;min-width:150px"><b>${esc(c.chamber_name)}</b><br>${esc(c.visiting_hours)}<br>${tk(c.consultation_fee)}</div><button class="btn" data-act="book" data-id="${d.user_id}" data-no="${c.chamber_no}">Book</button></div>`).join('')}</div>`).join('') || empty('No doctors match those filters.');
     };
-    ['spec', 'hosp', 'fee'].forEach(id => $('#' + id).oninput = draw); draw();
+    ['dq', 'spec', 'hosp', 'fee'].forEach(id => $('#' + id).oninput = draw); draw();
   }
   if (page === 'medicines') {
     const draw = () => {
@@ -443,7 +453,7 @@ function wire(page) {
   }
   if (page === 'cart' && $('#checkout')) $('#checkout').onsubmit = e => {
     e.preventDefault(); const f = new FormData(e.target);
-    try { const id = API.placeOrder(me(), cart, f.get('pay'), +f.get('rx') || null); cart = {}; location.hash = 'orders'; toast(`Order #${id} placed`); }
+    try { const id = API.placeOrder(me(), cart, f.get('pay'), +f.get('rx') || null); cart = {}; keepCart(); location.hash = 'orders'; toast(`Order #${id} placed`); }
     catch (err) { toast(err.message, true); }
   };
   if (page === 'labs') $('#labform').onsubmit = e => {
@@ -459,7 +469,10 @@ function enter(user) {
 }
 function authScreen(register) {
   const demos = [['Patient', 14], ['Doctor', 8], ['Admin', 1], ['Delivery rider', 3], ['Lab collector', 6], ['Unverified doctor', 13]];
-  $('#app').innerHTML = `<div class="auth"><div class="card"><div class="logo"><i>+</i>HealthSync</div>
+  $('#app').innerHTML = `<div class="auth"><section class="hero"><div class="logo"><i>+</i>HealthSync</div>
+    <div><h2>Your health, in one place.</h2><p>Book doctors, order medicines and get lab tests done at home.</p>
+    <ul><li>${ICONS.doctors}<span>BMDC-verified doctors</span></li><li>${ICONS.medicines}<span>Prescription-checked pharmacy</span></li><li>${ICONS.labs}<span>Home sample collection</span></li><li>${ICONS.record}<span>One health record</span></li></ul></div></section>
+  <div class="card"><div class="logo"><i>+</i>HealthSync</div>
     ${register ? `<h1>Create an account</h1><form class="stack" id="reg">
       <label class="f">I am a<select name="role"><option>Patient</option><option>Doctor</option></select></label>
       <div class="two"><label class="f">First name<input name="first_name" maxlength="50" required></label><label class="f">Last name<input name="last_name" maxlength="50" required></label></div>
@@ -474,7 +487,7 @@ function authScreen(register) {
       <label class="f">Email<input name="email" type="email" autocomplete="username" required></label>
       <label class="f">Password<input name="password" type="password" autocomplete="current-password" required></label>
       <button class="btn">Sign in</button></form><button class="btn ghost" id="swap">Create an account</button>
-      <div><div class="muted small" style="margin-bottom:8px">Demo accounts (no backend yet, one tap to sign in)</div>
+      <div><div class="muted small" style="margin-bottom:8px">Or try a demo account, one tap and you’re in</div>
       <div class="demo">${demos.map(([n, id]) => `<button class="btn ghost" data-demo="${id}">${n}</button>`).join('')}</div></div>`}
   </div></div>`;
   $('#swap').onclick = () => authScreen(!register);
@@ -510,7 +523,7 @@ function render() {
   if (!Object.hasOwn(role.views, page)) page = 'home';
   $('#app').innerHTML = `<div class="shell"><aside class="side"><div class="logo"><i>+</i>HealthSync</div>
     <nav class="nav">${role.nav.map(([k, n]) => link(k, n, page)).join('')}</nav>
-    <div class="me"><div class="who">${esc(API.name(session.id))}</div>
+    <div class="me"><div class="who person">${av(API.name(session.id))}<b>${esc(API.name(session.id))}</b></div>
       ${roles.length > 1 ? `<select id="role" aria-label="Switch role">${opts(roles, session.role)}</select>` : `<div class="muted">${label(session.role)}</div>`}
       <button class="btn ghost" id="out">Sign out</button></div></aside>
     <main>${role.views[page](arg)}</main>${tabbar(role.nav, page)}</div>`;
