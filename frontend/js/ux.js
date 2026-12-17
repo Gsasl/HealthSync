@@ -28,11 +28,11 @@ const art = {
   hero: `<svg class="art" viewBox="0 0 240 180" aria-hidden="true">
     <circle cx="124" cy="92" r="82" fill="#fff" opacity=".1"/><circle cx="124" cy="92" r="58" fill="#fff" opacity=".1"/>
     <g class="bob"><rect x="72" y="34" width="104" height="122" rx="20" fill="#fff"/>
-      <path d="M124 100c-19-12-27-22-27-33a14.500 14.500 0 0 1 27-7 14.500 14.500 0 0 1 27 7c0 11-8 21-27 33z" fill="#13a48b"/>
+      <path d="M124 100c-19-12-27-22-27-33a14.500 14.500 0 0 1 27-7 14.500 14.500 0 0 1 27 7c0 11-8 21-27 33z" fill="#ef476f"/>
       <path class="pulse" d="M95 75h16l5-12 9 25 6-17 3 4h19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="94" y="116" width="60" height="8" rx="4" fill="#dcefea"/><rect x="104" y="132" width="40" height="8" rx="4" fill="#dcefea"/></g>
-    <g class="bob b2"><g transform="rotate(-38 45 128)"><rect x="12" y="113" width="66" height="30" rx="15" fill="#7df0d9"/><path d="M45 113h18a15 15 0 0 1 0 30H45z" fill="#fff"/></g></g>
-    <g class="bob b3"><circle cx="199" cy="49" r="28" fill="#7df0d9"/><path d="M199 35v28M185 49h28" stroke="#075e50" stroke-width="9" stroke-linecap="round"/></g>
+      <rect x="94" y="116" width="60" height="8" rx="4" fill="#e8e5fd"/><rect x="104" y="132" width="40" height="8" rx="4" fill="#e8e5fd"/></g>
+    <g class="bob b2"><g transform="rotate(-38 45 128)"><rect x="12" y="113" width="66" height="30" rx="15" fill="#ffb4c8"/><path d="M45 113h18a15 15 0 0 1 0 30H45z" fill="#fff"/></g></g>
+    <g class="bob b3"><circle cx="199" cy="49" r="28" fill="#ffb4c8"/><path d="M199 35v28M185 49h28" stroke="#4338ca" stroke-width="9" stroke-linecap="round"/></g>
   </svg>`,
   empty: `<svg class="art-empty" viewBox="0 0 160 120" aria-hidden="true">
     <ellipse cx="80" cy="108" rx="58" ry="7" fill="var(--brand-soft)"/>
@@ -124,6 +124,7 @@ function decorate() {
   document.querySelectorAll('.empty:not([data-ic])').forEach(e => { e.dataset.ic = 1; e.insertAdjacentHTML('afterbegin', art.empty); });
 
   const main = $('main');
+  document.body.dataset.page = main && session ? (location.hash.slice(1) || 'home').split('/')[0] : '';
   if (!main || main.dataset.ux || !session) return;
   main.dataset.ux = 1;
   const [raw] = (location.hash.slice(1) || 'home').split('/');
