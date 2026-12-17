@@ -33,3 +33,5 @@ Every role also has a Profile screen.
 - There is no discount column, so the UI has price editing but no discounts.
 
 Icons are [Solar](https://icon-sets.iconify.design/solar/) by 480 Design, CC BY 4.0.
+
+Font is [Inter](https://rsms.me/inter/) (SIL Open Font License).
