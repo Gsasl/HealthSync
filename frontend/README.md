@@ -6,7 +6,7 @@ Plain HTML, CSS and JavaScript. No install, no build step.
 
 It runs on the seed data from `DB/HealthSync_db_1.sql` and keeps changes in the browser's localStorage. Use the demo buttons on the sign-in page. Passwords are not checked until a backend exists.
 
-Layouts: bottom tabs on phones, icon rail on tablets, full sidebar on desktop.
+Light and dark mode. Layouts: bottom tabs on phones, icon rail on tablets, full sidebar on desktop.
 
 ## Screens
 

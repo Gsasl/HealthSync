@@ -533,5 +533,16 @@ function render() {
 }
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) actions[el.dataset.act](el); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-change]'); if (el) run(() => changes[el.dataset.change](num(el), el.value), 'Saved'); });
+function paintTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark', b = $('#theme');
+  b.innerHTML = dark ? I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>') : I('<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>');
+  b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+}
+$('#theme').onclick = () => {
+  const r = document.documentElement;
+  localStorage.setItem('healthsync-theme', r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark');
+  paintTheme();
+};
+paintTheme();
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 render();
