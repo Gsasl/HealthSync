@@ -9,24 +9,32 @@ Our CSE370 project. Patients can book doctors, order medicine and get lab tests 
 - HTML
 - CSS
 - JavaScript (vanilla JS, ES6+). no React, no framework, no npm, no build step
+- PHP 8 + MySQL/MariaDB (XAMPP). plain SQL with prepared statements, no ORM
+
+## Run it (XAMPP)
+
+1. Put this folder in `C:\xampp\htdocs\HealthSync` and start **Apache** and **MySQL** in the XAMPP Control Panel
+2. phpMyAdmin → **Import** → `DB/HealthSync_db_1.sql` (re-import any time to reset the data)
+3. Open http://localhost/HealthSync/frontend/
 
 ## Folders
 
-- `frontend/` - the website. double click `frontend/index.html` to run it, no install needed
+- `frontend/` - the website (screens in `js/app.js`, data layer in `js/api.js`)
+- `backend/` - PHP, one file per feature, all SQL lives here
 - `DB/` - EER diagram, schema and the sql file
 - `Courseware/` - lecture slides
 
 ## Progress
 
 - [x] frontend
-- [ ] database
-- [ ] backend
+- [x] database
+- [x] backend
 
-The frontend uses sample data from `DB/HealthSync_db_1.sql` for now. If you're doing the backend, start with `frontend/README.md`.
+**Read [`VIVA_GUIDE.md`](VIVA_GUIDE.md)**: how everything works, who owns which part, likely viva questions and practice drills.
 
 ## Demo logins
 
-There are one-tap demo buttons on the login page. You can also type these, any password works until we add the backend.
+There are one-tap demo buttons on the login page. You can also type these. The password for all of them is `demo123`.
 
 | Role | Email |
 |---|---|

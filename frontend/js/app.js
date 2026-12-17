@@ -283,7 +283,7 @@ const staff = {
 
 function profile() {
   const u = API.user(me()), roles = API.roles(me());
-  const sub = t => db[t].find(r => r.user_id === me());
+  const sub = t => API.roleRow(t);
   const f = (name, lab, value, attrs = '') => `<label class="f">${lab}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
   return head('My profile', roles.map(label).join(' · '), '<button class="btn ghost" data-act="signout">Sign out</button>') + `
     <form class="card stack" id="profile" style="max-width:640px">
@@ -330,7 +330,7 @@ const actions = {
     toast(m.brand_name + ' added to cart');
   },
   theme() { $('#theme').click(); },
-  signout() { session = null; cart = {}; keep(); render(); },
+  signout() { API.logout(); session = null; cart = {}; keep(); render(); },
   more() { $('.sheet').classList.toggle('open'); },
   chamber(el) {
     const no = +el.dataset.id || null, c = no ? API.chambers(me()).find(x => x.chamber_no === no) : {};
@@ -398,7 +398,7 @@ const actions = {
       f => run(() => API.book({ patient_id: me(), doctor_id: c.doctor_id, chamber_no: c.chamber_no, appointment_date: f.get('date'), time_slot: f.get('slot') }), 'Appointment booked'), 'Confirm booking');
     $('[name=date]', d).onchange = e => {
       const date = e.target.value, open = h.days.includes(new Date(date + 'T00:00:00').getDay());
-      const taken = new Set(API.appointments(a => a.doctor_id === c.doctor_id && a.chamber_no === c.chamber_no && a.appointment_date === date).map(a => a.time_slot));
+      const taken = new Set(API.takenSlots(c.doctor_id, c.chamber_no, date));
       const free = open ? h.slots.filter(s => !taken.has(s)) : [];
       $('[name=slot]', d).innerHTML = free.length ? opts(free) : `<option value="">${open ? 'Fully booked that day' : 'Chamber is closed that day'}</option>`;
     };
@@ -482,7 +482,8 @@ function enter(user) {
   history.replaceState(null, '', '#home'); render();
 }
 function authScreen(register) {
-  const demos = [['Patient', 14, 'record'], ['Doctor', 8, 'doctors'], ['Admin', 1, 'admin'], ['Delivery rider', 3, 'rider'], ['Lab collector', 6, 'labs'], ['Unverified doctor', 13, 'unverified']];
+  // Demo accounts from the seed data. Every seed user's password is demo123 (see the end of DB/HealthSync_db_1.sql).
+  const demos = [['Patient', 'rafiqul.islam@gmail.com', 'record'], ['Doctor', 'dr.mahbub@healthsync.bd', 'doctors'], ['Admin', 'tanvir.admin@healthsync.bd', 'admin'], ['Delivery rider', 'rahim.rider@healthsync.bd', 'rider'], ['Lab collector', 'sajib.lab@healthsync.bd', 'labs'], ['Unverified doctor', 'dr.arifur@healthsync.bd', 'unverified']];
   $('#app').innerHTML = `<div class="auth"><section class="hero"><div class="logo">${LOGO}HealthSync</div>
     <div class="pitch"><h2>Your health,<br>in one place.</h2><p>Book doctors, order medicines and get lab tests done at home.</p></div>
     <div class="floats" aria-hidden="true">
@@ -527,8 +528,8 @@ function authScreen(register) {
       i.type = show ? 'text' : 'password'; b.innerHTML = show ? ICONS.eyeoff : ICONS.eye;
       b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     };
-    $('#login').onsubmit = e => { e.preventDefault(); try { enter(API.login(new FormData(e.target).get('email'))); } catch (err) { toast(err.message, true); } };
-    document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => enter(API.user(+b.dataset.demo)));
+    $('#login').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); try { enter(API.login(f.get('email'), f.get('password'))); } catch (err) { toast(err.message, true); } };
+    document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => { try { enter(API.login(b.dataset.demo, 'demo123')); } catch (err) { toast(err.message, true); } });
   }
 }
 
@@ -555,7 +556,7 @@ function render() {
     <main>${role.views[page](arg)}</main>${tabbar(role.nav, page)}</div>`;
   const screen = session.id + session.role + page + (arg || ''); // animate on navigation only, not after every save
   if (screen !== lastScreen) { lastScreen = screen; const m = $('main'); m.classList.add('enter'); setTimeout(() => m.classList.remove('enter'), 1100); }
-  $('#out').onclick = () => { session = null; cart = {}; keep(); render(); };
+  $('#out').onclick = () => { API.logout(); session = null; cart = {}; keep(); render(); };
   if ($('#role')) $('#role').onchange = e => switchRole(e.target.value);
   wire(page);
 }
