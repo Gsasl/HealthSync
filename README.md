@@ -4,8 +4,6 @@ The Health app connects the DBMS concepts into a real life deployment
 
 Our CSE370 project. Patients can book doctors, order medicine and get lab tests done at home.
 
-Preview: https://craftik.bd/370project/
-
 ## Folders
 
 - `frontend/` - the website. double click `frontend/index.html` to run it, no install needed
