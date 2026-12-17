@@ -1,0 +1,29 @@
+# HealthSync frontend
+
+Plain HTML, CSS and JavaScript. No install, no build step.
+
+**Run it:** double-click `index.html`, or `python3 -m http.server -d frontend` and open http://localhost:8000
+
+It runs on the seed data from `DB/HealthSync_db_1.sql` and keeps changes in the browser's localStorage. Use the demo buttons on the sign-in page. Passwords are not checked until a backend exists.
+
+## Screens
+
+| Role | Screens |
+|---|---|
+| Patient | home with refill reminders, doctor search and booking, appointments, health record, prescriptions, medicines with cheaper generics, cart and checkout (Rx validated), orders, home lab tests |
+| Doctor | appointments, patient record, write prescription (allergy and duplicate-generic warnings), issued prescriptions, chambers |
+| Admin | analytics dashboard, orders and rider assignment, lab bookings and reports, inventory and expiry alerts, prescription safety review, doctor verification |
+| Field staff | assigned deliveries or sample collections, status updates, availability |
+
+## Files
+
+- `js/api.js` - the only file that touches data. **Backend: replace the functions in `API` with `fetch()` calls.** Column names match the schema.
+- `js/app.js` - screens and routing
+- `js/data.js` - generated from the SQL: `python3 frontend/tools/sql_to_data.py`
+- `css/style.css` - styles
+
+## Notes for the backend
+
+- All checks here (roles, Rx validation, stock, slot uniqueness, verified doctor) are for the UI only. The server must enforce them again.
+- `Prescription.doctor_id` is `NOT NULL`, so a patient-uploaded prescription scan cannot validate an order. Scans are stored as `External_Report` history for now.
+- There is no discount column, so the UI has price editing but no discounts.
