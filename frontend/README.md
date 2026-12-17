@@ -1,6 +1,6 @@
 # HealthSync frontend
 
-Plain HTML, CSS and JavaScript. No install, no build step.
+HTML, CSS and vanilla JavaScript (ES6+). No React or any other framework, no npm, no install, no build step.
 
 **Run it:** double-click `index.html`, or `python3 -m http.server -d frontend` and open http://localhost:8000
 

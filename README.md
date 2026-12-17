@@ -4,6 +4,12 @@ The Health app connects the DBMS concepts into a real life deployment
 
 Our CSE370 project. Patients can book doctors, order medicine and get lab tests done at home.
 
+## Built with
+
+- HTML
+- CSS
+- JavaScript (vanilla JS, ES6+). no React, no framework, no npm, no build step
+
 ## Folders
 
 - `frontend/` - the website. double click `frontend/index.html` to run it, no install needed
