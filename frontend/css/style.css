@@ -196,3 +196,50 @@ dialog[open] { animation: pop .22s ease; }
 [data-theme=dark] .empty { background: var(--card); }
 @media (min-width: 700px) { [data-theme=dark] tbody tr:hover { background: #1a2725; } }
 [data-theme=dark] .auth { background: radial-gradient(70% 50% at 100% 0, #10332d, transparent), var(--bg); }
+
+/* ---------- logo + login ---------- */
+.logo .mark { width: 36px; height: 36px; filter: drop-shadow(0 5px 10px rgb(7 94 80 / .25)); }
+.auth .card { gap: 18px; padding: 30px; }
+.field { position: relative; display: block; color: var(--muted); }
+.field > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; pointer-events: none; }
+.field input { min-height: 50px; padding-left: 44px; padding-right: 46px; color: var(--ink); background: var(--bg); }
+.field:focus-within > svg { color: var(--brand); }
+.field button { position: absolute; right: 4px; top: 4px; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+#login .btn { min-height: 50px; margin-top: 4px; background: linear-gradient(120deg, #13a48b, #0a6e5e); color: #fff; box-shadow: 0 12px 24px -12px rgb(11 122 104 / .8); }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.demo .btn { justify-content: flex-start; gap: 9px; padding: 7px; font-size: 13px; font-weight: 550; text-align: left; line-height: 1.2; }
+.demo .btn:hover { border-color: var(--brand); transform: translateY(-1px); }
+.demo .di { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--brand-soft); color: var(--brand); }
+.new { text-align: center; }
+.new button { border: 0; background: none; padding: 8px 2px; color: var(--brand); font: inherit; font-weight: 650; cursor: pointer; }
+.hero .floats { display: none; }
+@media (max-width: 999px) {
+  .auth { align-content: start; place-items: start center; padding: 0 14px 28px; background: linear-gradient(155deg, #13a48b, #063f36) top / 100% 320px no-repeat, var(--bg) !important; }
+  .auth .hero { display: block; color: #fff; text-align: center; padding: 56px 12px 28px; }
+  .hero .logo { justify-content: center; margin-bottom: 20px; }
+  .hero h2 { font-size: 29px; margin: 0 0 10px; letter-spacing: -.02em; }
+  .hero p { margin: 0 auto; opacity: .85; max-width: 340px; font-size: 14px; }
+  .auth > .card > .logo { display: none; }
+}
+@media (min-width: 1000px) {
+  .auth .hero { position: relative; overflow: hidden; gap: 38px; }
+  .auth .hero::before, .auth .hero::after { content: ""; position: absolute; border-radius: 50%; border: 1px solid rgb(255 255 255 / .1); pointer-events: none; }
+  .auth .hero::before { width: 620px; height: 620px; right: -280px; top: -220px; box-shadow: 0 0 0 90px rgb(255 255 255 / .03); }
+  .auth .hero::after { width: 440px; height: 440px; left: -240px; bottom: -240px; box-shadow: 0 0 0 80px rgb(255 255 255 / .03); }
+  .hero .pitch p { margin-bottom: 0; }
+  .hero .floats { display: grid; gap: 14px; max-width: 440px; position: relative; }
+  .fl { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border-radius: 20px; background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .2); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); width: 340px; box-shadow: 0 20px 40px -24px rgb(0 0 0 / .6); animation: float 7s ease-in-out infinite; }
+  .fl b { display: block; font-size: 14px; } .fl small { opacity: .75; }
+  .fl .fi { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; background: #fff; color: #0b7a68; }
+  .fl .fi svg { width: 25px; height: 25px; }
+  .fl .ok { margin-left: auto; color: #7df0d9; }
+  .f2 { margin-left: 70px; animation-delay: -2.3s; } .f3 { margin-left: 25px; animation-delay: -4.6s; }
+  .prog { display: flex; gap: 5px; margin-top: 7px; }
+  .prog i { width: 30px; height: 6px; border-radius: 9px; background: #7df0d9; } .prog i.off { background: rgb(255 255 255 / .25); }
+  @keyframes float { 50% { transform: translateY(-9px); } }
+}
+:root[data-theme=dark] { --bg: #000000; --card: #0e1110; --line: #232c2a; }
+[data-theme=dark] .auth { background: var(--bg); }
+@media (max-width: 999px) { [data-theme=dark] .auth { background: linear-gradient(155deg, #0c6d5d, #000 95%) top / 100% 320px no-repeat, #000 !important; } }
+[data-theme=dark] .field input { background: #000; }

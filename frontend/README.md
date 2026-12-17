@@ -31,3 +31,5 @@ Every role also has a Profile screen.
 - All checks here (roles, Rx validation, stock, slot uniqueness, verified doctor) are for the UI only. The server must enforce them again.
 - `Prescription.doctor_id` is `NOT NULL`, so a patient-uploaded prescription scan cannot validate an order. Scans are stored as `External_Report` history for now.
 - There is no discount column, so the UI has price editing but no discounts.
+
+Icons are [Solar](https://icon-sets.iconify.design/solar/) by 480 Design, CC BY 4.0.
