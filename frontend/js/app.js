@@ -329,6 +329,7 @@ const actions = {
     const b = $('#count').parentElement; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
     toast(m.brand_name + ' added to cart');
   },
+  theme() { $('#theme').click(); },
   signout() { session = null; cart = {}; keep(); render(); },
   more() { $('.sheet').classList.toggle('open'); },
   chamber(el) {
@@ -549,6 +550,7 @@ function render() {
     <nav class="nav">${role.nav.map(([k, n]) => link(k, n, page)).join('')}</nav>
     <div class="me"><div class="who person">${av(API.name(session.id))}<b>${esc(API.name(session.id))}</b></div>
       ${roles.length > 1 ? `<select id="role" aria-label="Switch role">${opts(roles, session.role)}</select>` : `<div class="muted">${label(session.role)}</div>`}
+      <button class="btn ghost" type="button" data-act="theme" data-ic="1"><span class="when-light">${ICONS.moon}<span>Dark mode</span></span><span class="when-dark">${ICONS.sun}<span>Light mode</span></span></button>
       <button class="btn ghost" id="out">Sign out</button></div></aside>
     <main>${role.views[page](arg)}</main>${tabbar(role.nav, page)}</div>`;
   const screen = session.id + session.role + page + (arg || ''); // animate on navigation only, not after every save

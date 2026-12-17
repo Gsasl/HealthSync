@@ -376,3 +376,12 @@ main { --c: #5b5ce2; }
 .demo .btn[data-demo="6"] .di { color: #b14fd8; background: #b14fd81f; }
 .demo .btn[data-demo="13"] .di { color: #e08700; background: #e087001f; }
 .bar { background: linear-gradient(90deg, #7c3aed, #ec6aa0); }
+
+/* theme switch lives in the sidebar; phones and the login page keep the round button */
+.when-light, .when-dark { display: inline-flex; align-items: center; gap: 8px; }
+:root:not([data-theme=dark]) .when-dark, :root[data-theme=dark] .when-light { display: none; }
+@media (min-width: 700px) { body:has(.shell) .theme { display: none; } body:has(.shell) main { padding-bottom: 50px; } }
+@media (min-width: 700px) and (max-width: 1099px) {
+  .when-light, .when-dark { flex-direction: column; gap: 4px; }
+  .when-light > span, .when-dark > span { font-size: 10px; line-height: 1.15; }
+}
