@@ -42,7 +42,7 @@ set_exception_handler(function (Throwable $e) {
             4025, 3819       => 'A value is not allowed.',                 // CHECK constraint
             1265, 1292, 1366 => 'A value has the wrong format.',           // bad ENUM / date / number
             2002             => 'Cannot reach MySQL. Start it in the XAMPP Control Panel.',
-            1049             => 'Database healthsync not found. Import DB/HealthSync_db_1.sql first.',
+            1049             => 'Database healthsync not found. Import Site/DB/HealthSync_db_1.sql first.',
             default          => null,
         };
         if ($msg === null) { $status = 500; $msg = 'Database error.'; }

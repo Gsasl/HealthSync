@@ -2,7 +2,7 @@
 
 HTML, CSS and vanilla JavaScript (ES6+). No React or any other framework, no npm, no install, no build step.
 
-**Run it:** through XAMPP's Apache at http://localhost/HealthSync/frontend/ (double-clicking `index.html` no longer works, because the data comes from the PHP backend). See the main README.
+**Run it:** through XAMPP's Apache at http://localhost/HealthSync/Site/frontend/ (double-clicking `index.html` no longer works, because the data comes from the PHP backend). See the main README.
 
 All data comes from MySQL through `../backend/*.php`. Use the demo buttons on the sign-in page (password `demo123`).
 

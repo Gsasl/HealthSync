@@ -7,7 +7,7 @@
  *   records.php       health record, prescriptions
  *   pharmacy.php      medicines, stock, orders
  *   labs.php          home lab tests
- * Open the site through Apache (http://localhost/HealthSync/frontend/), not by double-clicking.
+ * Open the site through Apache (http://localhost/HealthSync/Site/frontend/), not by double-clicking.
  */
 const BACKEND = '../backend/';
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };

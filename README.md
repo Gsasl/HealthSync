@@ -14,14 +14,16 @@ Our CSE370 project. Patients can book doctors, order medicine and get lab tests 
 ## Run it (XAMPP)
 
 1. Put this folder in `C:\xampp\htdocs\HealthSync` and start **Apache** and **MySQL** in the XAMPP Control Panel
-2. phpMyAdmin → **Import** → `DB/HealthSync_db_1.sql` (re-import any time to reset the data)
-3. Open http://localhost/HealthSync/frontend/
+2. phpMyAdmin → **Import** → `Site/DB/HealthSync_db_1.sql` (re-import any time to reset the data)
+3. Open http://localhost/HealthSync/Site/frontend/
+
+> **Cloudflare note:** `wrangler.jsonc` publishes `Site/frontend` to Cloudflare as static files. Cloudflare can't run PHP or MySQL, so the online copy can't sign in or load any data. Use XAMPP for the demo. A live version needs PHP hosting (for example cPanel) with a MySQL database.
 
 ## Folders
 
-- `frontend/` - the website (screens in `js/app.js`, data layer in `js/api.js`)
-- `backend/` - PHP, one file per feature, all SQL lives here
-- `DB/` - EER diagram, schema and the sql file
+- `Site/frontend/` - the website (screens in `js/app.js`, data layer in `js/api.js`)
+- `Site/backend/` - PHP, one file per feature, all SQL lives here
+- `Site/DB/` - EER diagram, schema and the sql file
 - `Courseware/` - lecture slides
 
 ## Progress

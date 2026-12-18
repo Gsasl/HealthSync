@@ -10,9 +10,9 @@ This guide explains how the backend works, line by line where it matters, so eve
 
 1. Open the **XAMPP Control Panel** and start **Apache** and **MySQL**.
 2. Put the repo in `C:\xampp\htdocs\HealthSync` (Apache only serves files from `htdocs`).
-3. Import the database: phpMyAdmin (`http://localhost/phpmyadmin`) → house icon → **Import** → `DB/HealthSync_db_1.sql` → **Import**. You should see *"44 queries executed"*.
+3. Import the database: phpMyAdmin (`http://localhost/phpmyadmin`) → house icon → **Import** → `Site/DB/HealthSync_db_1.sql` → **Import**. You should see *"44 queries executed"*.
    Re-importing **wipes everything** and starts again from the seed data. Use it to reset before a demo.
-4. Open **http://localhost/HealthSync/frontend/**
+4. Open **http://localhost/HealthSync/Site/frontend/**
    Don't double-click `index.html` anymore. The page has to come from Apache, or the PHP can't run.
 
 **Demo logins.** Every seed user's password is `demo123`. You can also use the one-tap buttons.
@@ -42,9 +42,9 @@ If the database isn't imported, it shows *"Database healthsync not found."*
  └───────────────────────┘   JSON answer └──────────────────────┘   rows   └──────────────────┘
 ```
 
-- **`frontend/js/app.js`** draws the screens. It never talks to the server itself. It calls functions like `API.book(...)`.
-- **`frontend/js/api.js`** is the only file that talks to the server. Each `API` function sends one request: `POST backend/<file>.php?action=<name>` with a JSON body.
-- **`backend/<file>.php`** reads the action, runs the SQL for it and answers with JSON. Errors come back as `{"error": "..."}` and the screen shows them as a red toast.
+- **`Site/frontend/js/app.js`** draws the screens. It never talks to the server itself. It calls functions like `API.book(...)`.
+- **`Site/frontend/js/api.js`** is the only file that talks to the server. Each `API` function sends one request: `POST backend/<file>.php?action=<name>` with a JSON body.
+- **`Site/backend/<file>.php`** reads the action, runs the SQL for it and answers with JSON. Errors come back as `{"error": "..."}` and the screen shows them as a red toast.
 - **No ORM.** Every query is plain SQL written by us, run with `mysqli` prepared statements.
 
 ### One request, traced from end to end: booking an appointment
@@ -72,18 +72,18 @@ Each person owns **one PHP file**: the screens it powers, every SQL query in it,
 
 | Part | File | Screens | SQL ideas to be ready for |
 |---|---|---|---|
-| **A. Appointments** | `backend/appointments.php` | Find a doctor, booking, my appointments, doctor's appointments and chambers, admin doctor verification | JOIN across 4 tables, composite UNIQUE key, weak entity (Chamber), INSERT…SELECT with MAX()+1 |
-| **B. Pharmacy & orders** | `backend/pharmacy.php` | Medicines, cart and checkout, my orders, admin orders, inventory, catalog, rider deliveries | LEFT JOIN + GROUP BY + SUM, **transaction**, `SELECT … FOR UPDATE`, view `v_order_totals`, first-expiry-first-out stock |
-| **C. Records & prescriptions** | `backend/records.php` | Health record, prescriptions, doctor writes a prescription, safety review | M:N bridge table, transaction, `EXISTS` subqueries for who-may-see-what, view `v_user_age` |
-| **D. Labs + sign-in** | `backend/labs.php` + `backend/auth.php` | Home lab tests, admin lab bookings, collector jobs, sign in, sign up, profile | INSERT…SELECT (price snapshot), password hashing, sessions, transaction on sign-up, LEFT JOIN for overlapping roles |
-| **B or D. Analytics** (feature 13) | `backend/analytics.php` | Admin dashboard | GROUP BY + SUM/COUNT, 4-table JOIN, a subquery with ORDER BY … LIMIT, aggregating over a view |
-| **Everyone** | `backend/db.php`, `frontend/js/api.js` | everything | prepared statements, error codes, strict mode |
+| **A. Appointments** | `Site/backend/appointments.php` | Find a doctor, booking, my appointments, doctor's appointments and chambers, admin doctor verification | JOIN across 4 tables, composite UNIQUE key, weak entity (Chamber), INSERT…SELECT with MAX()+1 |
+| **B. Pharmacy & orders** | `Site/backend/pharmacy.php` | Medicines, cart and checkout, my orders, admin orders, inventory, catalog, rider deliveries | LEFT JOIN + GROUP BY + SUM, **transaction**, `SELECT … FOR UPDATE`, view `v_order_totals`, first-expiry-first-out stock |
+| **C. Records & prescriptions** | `Site/backend/records.php` | Health record, prescriptions, doctor writes a prescription, safety review | M:N bridge table, transaction, `EXISTS` subqueries for who-may-see-what, view `v_user_age` |
+| **D. Labs + sign-in** | `Site/backend/labs.php` + `Site/backend/auth.php` | Home lab tests, admin lab bookings, collector jobs, sign in, sign up, profile | INSERT…SELECT (price snapshot), password hashing, sessions, transaction on sign-up, LEFT JOIN for overlapping roles |
+| **B or D. Analytics** (feature 13) | `Site/backend/analytics.php` | Admin dashboard | GROUP BY + SUM/COUNT, 4-table JOIN, a subquery with ORDER BY … LIMIT, aggregating over a view |
+| **Everyone** | `Site/backend/db.php`, `Site/frontend/js/api.js` | everything | prepared statements, error codes, strict mode |
 
 ---
 
 ## 4. The shared files, explained
 
-### `backend/db.php`, which every feature file `require`s first
+### `Site/backend/db.php`, which every feature file `require`s first
 
 | Line(s) | What it does | Why (viva answer) |
 |---|---|---|
@@ -113,7 +113,7 @@ select("SELECT * FROM `User` WHERE email = ?", [$email]);
 // the SQL and the value travel separately; the value can never become SQL
 ```
 
-### `frontend/js/api.js`
+### `Site/frontend/js/api.js`
 
 - `send(file, action, data)` makes the HTTP request. It's **synchronous** (`xhr.open(..., false)`), because Ifty's screens expect answers straight away. That let us connect the backend without rewriting `app.js`. Browsers print a deprecation warning for synchronous requests. The proper upgrade would be `fetch()` + `async/await` everywhere in `app.js`.
 - `get()` caches read results until the next change (`post()`) or the next page switch, so one screen asks for each list only once.
@@ -406,7 +406,7 @@ The examiner may say "change X now". Practise each one. Hints are in the collaps
 26. **What is CSRF, and how do you stop it?** Cross-site request forgery: another website makes your browser send a request to our site while you're logged in, and the browser attaches your cookie. We accept only JSON requests (a cross-site JSON request needs our permission, which we never give), and the session cookie is `SameSite=Lax` and `HttpOnly`.
 27. **Can a patient buy a prescription-only medicine twice with one prescription?** No. `placeOrder` checks earlier non-cancelled orders on that prescription and locks the prescription row with `FOR UPDATE`, so two orders can't race past the check.
 28. **Can a patient see other patients' details or appointments?** No. `auth.php` sends other users' names and roles only. `appointments` returns only your own rows. The booking form uses `takenSlots`, which returns times without patient ids.
-29. **Where's the SQL behind your dashboard?** In `backend/analytics.php`. Each chart is one GROUP BY query (monthly revenue, top categories, consultations per doctor, top patients). The browser only draws the bars.
+29. **Where's the SQL behind your dashboard?** In `Site/backend/analytics.php`. Each chart is one GROUP BY query (monthly revenue, top categories, consultations per doctor, top patients). The browser only draws the bars.
 
 ---
 
@@ -417,6 +417,7 @@ The examiner may say "change X now". Practise each one. Hints are in the collaps
 - The visiting-hours check happens only in the browser. A server check would need PHP to parse the `visiting_hours` text the same way `parseHours()` does in `app.js`.
 - Cancelling an order doesn't return its stock (drill 5).
 - The database settings in `db.php` are XAMPP's defaults (root, no password). The real server needs its own user and password.
+- **Cloudflare (`wrangler.jsonc`) only serves static files.** It can't run PHP or MySQL, so the Cloudflare copy can't sign in or load data. Demo on XAMPP. A live version needs PHP hosting with MySQL.
 - **Before putting this on a public website (craftik.bd):** every seed account, **including Admin**, has the published password `demo123`, and the sign-in page has one-tap demo buttons. On a public site anyone could log in as Admin. Change the admin password (and remove the demo buttons) first, and add `'secure' => true` to the session cookie settings in `db.php` when the site uses HTTPS.
 
 ---
@@ -425,14 +426,14 @@ The examiner may say "change X now". Practise each one. Hints are in the collaps
 
 | File | Change |
 |---|---|
-| `DB/HealthSync_db_1.sql` | real bcrypt hash: all seed users log in with `demo123` |
-| `backend/db.php` | **new**: connection, helpers, errors, sessions |
-| `backend/auth.php` | **new**: login, register, users, profile, staff |
-| `backend/appointments.php` | **new**: doctors, chambers, booking |
-| `backend/records.php` | **new**: health record, prescriptions |
-| `backend/pharmacy.php` | **new**: medicines, stock, orders |
-| `backend/labs.php` | **new**: lab tests and bookings |
-| `backend/analytics.php` | **new**: admin dashboard numbers, all SQL GROUP BY |
-| `frontend/js/api.js` | rewritten: talks to PHP instead of localStorage |
-| `frontend/js/app.js` | 6 small edits (password on login, demo logins, logout ×2, profile, booking form uses `takenSlots`) |
-| `frontend/index.html` | stopped loading `data.js` |
+| `Site/DB/HealthSync_db_1.sql` | real bcrypt hash: all seed users log in with `demo123` |
+| `Site/backend/db.php` | **new**: connection, helpers, errors, sessions |
+| `Site/backend/auth.php` | **new**: login, register, users, profile, staff |
+| `Site/backend/appointments.php` | **new**: doctors, chambers, booking |
+| `Site/backend/records.php` | **new**: health record, prescriptions |
+| `Site/backend/pharmacy.php` | **new**: medicines, stock, orders |
+| `Site/backend/labs.php` | **new**: lab tests and bookings |
+| `Site/backend/analytics.php` | **new**: admin dashboard numbers, all SQL GROUP BY |
+| `Site/frontend/js/api.js` | rewritten: talks to PHP instead of localStorage |
+| `Site/frontend/js/app.js` | 6 small edits (password on login, demo logins, logout ×2, profile, booking form uses `takenSlots`) |
+| `Site/frontend/index.html` | stopped loading `data.js` |
