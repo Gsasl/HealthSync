@@ -9,24 +9,32 @@ Our CSE370 project. Patients can book doctors, order medicine and get lab tests 
 - HTML
 - CSS
 - JavaScript (vanilla JS, ES6+). no React, no framework, no npm, no build step
+- PHP 8 + MySQL/MariaDB (XAMPP). plain SQL with prepared statements, no ORM
+
+## Run it (XAMPP)
+
+1. Put this folder in `C:\xampp\htdocs\HealthSync` and start **Apache** and **MySQL** in the XAMPP Control Panel
+2. phpMyAdmin → **Import** → `Site/DB/HealthSync_db_1.sql` (re-import any time to reset the data)
+3. Open http://localhost/HealthSync/Site/frontend/
+
+> **Cloudflare note:** `wrangler.jsonc` publishes `Site/frontend` to Cloudflare as static files. Cloudflare can't run PHP or MySQL, so the online copy can't sign in or load any data. Use XAMPP for the demo. A live version needs PHP hosting (for example cPanel) with a MySQL database.
 
 ## Folders
 
-- `frontend/` - the website. double click `frontend/index.html` to run it, no install needed
-- `DB/` - EER diagram, schema and the sql file
+- `Site/frontend/` - the website (screens in `js/app.js`, data layer in `js/api.js`)
+- `Site/backend/` - PHP, one file per feature, all SQL lives here
+- `Site/DB/` - EER diagram, schema and the sql file
 - `Courseware/` - lecture slides
 
 ## Progress
 
 - [x] frontend
-- [ ] database
-- [ ] backend
-
-The frontend uses sample data from `DB/HealthSync_db_1.sql` for now. If you're doing the backend, start with `frontend/README.md`.
+- [x] database
+- [x] backend
 
 ## Demo logins
 
-There are one-tap demo buttons on the login page. You can also type these, any password works until we add the backend.
+There are one-tap demo buttons on the login page. You can also type these. The password for all of them is `demo123`.
 
 | Role | Email |
 |---|---|

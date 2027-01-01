@@ -204,28 +204,22 @@ const doctor = {
 const assignSelect = (act, id, type, current) => `<select data-change="${act}" data-id="${id}" aria-label="Assign staff"><option value="">Unassigned</option>${API.staff(type).map(s => `<option value="${s.user_id}" ${s.user_id === current ? 'selected' : ''} ${!s.is_available && s.user_id !== current ? 'disabled' : ''}>${esc(s.name)}${s.is_available ? '' : ' (unavailable)'}</option>`).join('')}</select>`;
 const admin = {
   home() {
-    const orders = API.orders(o => o.order_status !== 'Cancelled');
-    const month = {}, cat = {}, spend = {}, visits = {};
-    for (const o of orders) {
-      month[o.order_date.slice(0, 7)] = (month[o.order_date.slice(0, 7)] || 0) + o.total_amount;
-      spend[o.patient_id] = (spend[o.patient_id] || 0) + o.total_amount;
-      for (const i of o.items) cat[i.category] = (cat[i.category] || 0) + i.quantity;
-    }
-    for (const a of API.appointments(a => a.status === 'Completed')) visits[a.doctor_id] = (visits[a.doctor_id] || 0) + 1;
+    const d = API.analytics(); // every number here is worked out by SQL in backend/analytics.php
+    const pairs = (rows, key, value) => Object.fromEntries(rows.map(r => [r[key], r[value]]));
     const chart = (title, obj, name, fmt, sortKey) => {
       const e = Object.entries(obj).sort(sortKey ? (a, b) => a[0].localeCompare(b[0]) : (a, b) => b[1] - a[1]).slice(0, 6), max = Math.max(1, ...e.map(x => x[1]));
       return `<div class="card"><h3>${title}</h3>${e.map(([k, v]) => `<div><div class="row between small"><span>${esc(name(k))}</span><b>${fmt(v)}</b></div><div class="bar" style="width:${v / max * 100}%"></div></div>`).join('') || '<span class="muted">No data</span>'}</div>`;
     };
     return head('Dashboard', 'Revenue excludes cancelled orders.') + `
       <div class="grid">
-        ${stat('medicines', 'Medicine revenue', tk(orders.reduce((s, o) => s + o.total_amount, 0)))}
-        ${stat('orders', 'Orders', orders.length, 'orders')}
-        ${stat('labs', 'Lab bookings', API.bookings(b => b.status !== 'Cancelled').length, 'labs')}
+        ${stat('medicines', 'Medicine revenue', tk(d.revenue))}
+        ${stat('orders', 'Orders', d.orders, 'orders')}
+        ${stat('labs', 'Lab bookings', d.lab_bookings, 'labs')}
       </div><h2>Analytics</h2><div class="grid">
-        ${chart('Monthly revenue', month, k => k, tk, true)}
-        ${chart('Top-selling categories', cat, k => k, v => v + ' units')}
-        ${chart('Completed consultations', visits, k => 'Dr. ' + API.name(+k), v => v)}
-        ${chart('High-value patients', spend, k => API.name(+k), tk)}
+        ${chart('Monthly revenue', pairs(d.monthly, 'month', 'revenue'), k => k, tk, true)}
+        ${chart('Top-selling categories', pairs(d.categories, 'category', 'units'), k => k, v => v + ' units')}
+        ${chart('Completed consultations', pairs(d.consultations, 'doctor', 'visits'), k => k, v => v)}
+        ${chart('High-value patients', pairs(d.patients, 'patient', 'spent'), k => k, tk)}
       </div>`;
   },
   orders() {
@@ -283,7 +277,7 @@ const staff = {
 
 function profile() {
   const u = API.user(me()), roles = API.roles(me());
-  const sub = t => db[t].find(r => r.user_id === me());
+  const sub = t => API.roleRow(t);
   const f = (name, lab, value, attrs = '') => `<label class="f">${lab}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
   return head('My profile', roles.map(label).join(' · '), '<button class="btn ghost" data-act="signout">Sign out</button>') + `
     <form class="card stack" id="profile" style="max-width:640px">
@@ -330,7 +324,7 @@ const actions = {
     toast(m.brand_name + ' added to cart');
   },
   theme() { $('#theme').click(); },
-  signout() { session = null; cart = {}; keep(); render(); },
+  signout() { API.logout(); session = null; cart = {}; keep(); render(); },
   more() { $('.sheet').classList.toggle('open'); },
   chamber(el) {
     const no = +el.dataset.id || null, c = no ? API.chambers(me()).find(x => x.chamber_no === no) : {};
@@ -398,7 +392,7 @@ const actions = {
       f => run(() => API.book({ patient_id: me(), doctor_id: c.doctor_id, chamber_no: c.chamber_no, appointment_date: f.get('date'), time_slot: f.get('slot') }), 'Appointment booked'), 'Confirm booking');
     $('[name=date]', d).onchange = e => {
       const date = e.target.value, open = h.days.includes(new Date(date + 'T00:00:00').getDay());
-      const taken = new Set(API.appointments(a => a.doctor_id === c.doctor_id && a.chamber_no === c.chamber_no && a.appointment_date === date).map(a => a.time_slot));
+      const taken = new Set(API.takenSlots(c.doctor_id, c.chamber_no, date));
       const free = open ? h.slots.filter(s => !taken.has(s)) : [];
       $('[name=slot]', d).innerHTML = free.length ? opts(free) : `<option value="">${open ? 'Fully booked that day' : 'Chamber is closed that day'}</option>`;
     };
@@ -482,7 +476,8 @@ function enter(user) {
   history.replaceState(null, '', '#home'); render();
 }
 function authScreen(register) {
-  const demos = [['Patient', 14, 'record'], ['Doctor', 8, 'doctors'], ['Admin', 1, 'admin'], ['Delivery rider', 3, 'rider'], ['Lab collector', 6, 'labs'], ['Unverified doctor', 13, 'unverified']];
+  // Demo accounts from the seed data. Every seed user's password is demo123 (see the end of DB/HealthSync_db_1.sql).
+  const demos = [['Patient', 'rafiqul.islam@gmail.com', 'record'], ['Doctor', 'dr.mahbub@healthsync.bd', 'doctors'], ['Admin', 'tanvir.admin@healthsync.bd', 'admin'], ['Delivery rider', 'rahim.rider@healthsync.bd', 'rider'], ['Lab collector', 'sajib.lab@healthsync.bd', 'labs'], ['Unverified doctor', 'dr.arifur@healthsync.bd', 'unverified']];
   $('#app').innerHTML = `<div class="auth"><section class="hero"><div class="logo">${LOGO}HealthSync</div>
     <div class="pitch"><h2>Your health,<br>in one place.</h2><p>Book doctors, order medicines and get lab tests done at home.</p></div>
     <div class="floats" aria-hidden="true">
@@ -527,8 +522,8 @@ function authScreen(register) {
       i.type = show ? 'text' : 'password'; b.innerHTML = show ? ICONS.eyeoff : ICONS.eye;
       b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     };
-    $('#login').onsubmit = e => { e.preventDefault(); try { enter(API.login(new FormData(e.target).get('email'))); } catch (err) { toast(err.message, true); } };
-    document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => enter(API.user(+b.dataset.demo)));
+    $('#login').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); try { enter(API.login(f.get('email'), f.get('password'))); } catch (err) { toast(err.message, true); } };
+    document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => { try { enter(API.login(b.dataset.demo, 'demo123')); } catch (err) { toast(err.message, true); } });
   }
 }
 
@@ -555,7 +550,7 @@ function render() {
     <main>${role.views[page](arg)}</main>${tabbar(role.nav, page)}</div>`;
   const screen = session.id + session.role + page + (arg || ''); // animate on navigation only, not after every save
   if (screen !== lastScreen) { lastScreen = screen; const m = $('main'); m.classList.add('enter'); setTimeout(() => m.classList.remove('enter'), 1100); }
-  $('#out').onclick = () => { session = null; cart = {}; keep(); render(); };
+  $('#out').onclick = () => { API.logout(); session = null; cart = {}; keep(); render(); };
   if ($('#role')) $('#role').onchange = e => switchRole(e.target.value);
   wire(page);
 }
