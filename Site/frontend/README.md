@@ -31,7 +31,7 @@ Every role also has a Profile screen.
 ## Notes for the backend
 
 - All data goes through `js/api.js` (the profile page now uses `API.roleRow()`).
-- The checks in the screens (roles, Rx validation, stock, slot uniqueness, verified doctor) are for a friendly UI. The PHP backend and the database enforce them again. See `VIVA_GUIDE.md` section 7.
+- The checks in the screens (roles, Rx validation, stock, slot uniqueness, verified doctor) are for a friendly UI. The PHP backend and the database enforce them again.
 - `Prescription.doctor_id` is `NOT NULL`, so a patient-uploaded prescription scan cannot validate an order. Scans are stored as `External_Report` history for now.
 - There is no discount column, so the UI has price editing but no discounts.
 

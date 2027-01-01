@@ -32,8 +32,6 @@ Our CSE370 project. Patients can book doctors, order medicine and get lab tests 
 - [x] database
 - [x] backend
 
-**Read [`VIVA_GUIDE.md`](VIVA_GUIDE.md)**: how everything works, who owns which part, likely viva questions and practice drills.
-
 ## Demo logins
 
 There are one-tap demo buttons on the login page. You can also type these. The password for all of them is `demo123`.
