@@ -540,3 +540,9 @@ INSERT INTO Lab_Booking_Tests (booking_id, test_id, booked_price) VALUES
 (8,  2, 1500.00), (8,  6,  900.00), (8, 10,  400.00), -- Diabetes + Thyroid + Urine
 (9,  1,  400.00), (9,  6,  900.00),
 (10, 1,  400.00), (10, 8, 1000.00);
+
+-- ============================================================================
+-- Demo login: every seed user's password is demo123 (real bcrypt hash)
+-- ============================================================================
+UPDATE `User`
+SET password_hash = '$2y$10$OyQ1s1aJRjA6cqWxadrcq.bUkmPh..MTXE2ZiZxugYDc7ENJavQs2';
