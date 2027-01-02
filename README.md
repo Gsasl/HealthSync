@@ -1,38 +1,39 @@
-# HealthSync
+Task: Sync the final verified HealthSync workspace, run a quick pre-package sanity check, and build a clean, cross-platform `.zip` archive ready for Google Drive submission.
 
-The Health app connects the DBMS concepts into a real life deployment
+Paths & Rules:
+- Workspace root: current HealthSync project directory
+- Live XAMPP folder to cross-check against: D:\Xampp_370\htdocs\healthsync
+- Output archive path: save `HealthSync_CSE370_Submission.zip` ONE level outside the project folder (or on the Desktop / parent directory) so the zip does NOT end up nested inside the project tree or archived inside itself.
+- Use Python's `zipfile` module (`ZIP_DEFLATED`) with POSIX forward-slash (`/`) internal paths so the archive extracts cleanly on Windows, macOS, and Linux. Do NOT use PowerShell Compress-Archive.
+- Do NOT modify any PHP logic, SQL DDL/seed rows, or `Site/frontend/` source files.
 
-Our CSE370 project. Patients can book doctors, order medicine and get lab tests done at home.
+Step 1 — Pre-Package Sync & Integrity Check
+1. Verify workspace `healthsync/` matches `D:\Xampp_370\htdocs\healthsync` cleanly (exact 16 runtime files: `index.html`, `README.md`, `css/style.css`, `fonts/Inter-var.woff2`, `js/api.js`, `js/app.js`, `js/ux.js`, and 9 files in `api/*.php`).
+   - Confirm `healthsync/js/data.js` and `healthsync/tools/` do NOT exist.
+   - Confirm `healthsync/api/users.php` contains `delete_history` and `healthsync/index.html` uses `?v=12`.
+2. Run `php -l` on all 9 files in `healthsync/api/*.php` and verify 0 errors.
+3. Verify `Site/DB/` contains exactly the 3 clean artifacts (`HealthSync_db_1.sql`, `EER_HealthSync.drawio.xml`, `healthSync_Schema.xml`) and no placeholder stubs (`description`, `HealthSync_readme.md`, `scraper/`).
+4. Verify root `README.md` is updated (no stale `frontend/` / `DB/` root-level path instructions, no student IDs/names if intentionally anonymized to Member G, S, I).
 
-## Built with
+Step 2 — Build Clean Archive (`HealthSync_CSE370_Submission.zip`)
+Create a zip archive with top-level folder `HealthSync/` containing ONLY:
+- `HealthSync/README.md`
+- `HealthSync/LICENSE` (if present in workspace)
+- `HealthSync/healthsync/` (all 16 verified files)
+- `HealthSync/Site/DB/HealthSync_db_1.sql`
+- `HealthSync/Site/DB/EER_HealthSync.drawio.xml`
+- `HealthSync/Site/DB/healthSync_Schema.xml`
+- `HealthSync/Site/frontend/` (static preview files) and `HealthSync/wrangler.jsonc` (if present)
 
-- HTML
-- CSS
-- JavaScript (vanilla JS, ES6+). no React, no framework, no npm, no build step
+Strictly EXCLUDE from the archive:
+- `.git/`, `.github/`, `.vscode/`, `.idea/`, `node_modules/`, `__pycache__/`, `.venv/`
+- Any `.zip`, `.rar`, `.7z`, `.log`, `.tmp`, `.bak`, `.DS_Store`, `Thumbs.db`, `desktop.ini`
+- Any temporary test scripts, screenshots, or PDFs not explicitly part of the codebase
 
-## Folders
-
-- `frontend/` - the website. double click `frontend/index.html` to run it, no install needed
-- `DB/` - EER diagram, schema and the sql file
-- `Courseware/` - lecture slides
-
-## Progress
-
-- [x] frontend
-- [ ] database
-- [ ] backend
-
-The frontend uses sample data from `DB/HealthSync_db_1.sql` for now. If you're doing the backend, start with `frontend/README.md`.
-
-## Demo logins
-
-There are one-tap demo buttons on the login page. You can also type these, any password works until we add the backend.
-
-| Role | Email |
-|---|---|
-| Patient | rafiqul.islam@gmail.com |
-| Doctor | dr.mahbub@healthsync.bd |
-| Admin | tanvir.admin@healthsync.bd |
-| Delivery rider | rahim.rider@healthsync.bd |
-| Lab collector | sajib.lab@healthsync.bd |
-| Unverified doctor | dr.arifur@healthsync.bd |
+Step 3 — Post-Zip Verification & Summary
+1. Open the generated `HealthSync_CSE370_Submission.zip` with Python `zipfile.ZipFile.testzip()` to confirm CRC integrity (`None` = zero corrupt entries).
+2. Print:
+   - Exact output path and file size (KB/MB)
+   - Total file count and complete sorted internal path listing
+   - SHA-256 checksum of the zip
+   - Confirmation that `healthsync/` inside the zip has all 16 verified files, `Site/DB/` has all 3 verified DB/diagram files, and zero forbidden/junk files were included.
