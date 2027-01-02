@@ -229,6 +229,25 @@ if ($m === 'POST' && $action === 'history') {
     json_ok(['history_id' => (int)$pdo->lastInsertId()], 201);
 }
 
+if (($m === 'DELETE' || $m === 'POST') && $action === 'delete_history') {
+    $uid = require_role('Patient', 'Admin');
+    $in = read_json();
+    $historyId = int_field($in, 'history_id', true, 1);
+
+    $stmt = $pdo->prepare('SELECT patient_id FROM Patient_History WHERE history_id = ?');
+    $stmt->execute([$historyId]);
+    $ownerId = $stmt->fetchColumn();
+    if ($ownerId === false) {
+        json_err('Health record entry not found.', 404);
+    }
+    if (!has_role($uid, 'Admin') && (int)$ownerId !== $uid) {
+        json_err('You do not have permission to delete this health record entry.', 403);
+    }
+
+    $pdo->prepare('DELETE FROM Patient_History WHERE history_id = ?')->execute([$historyId]);
+    json_ok(['ok' => true]);
+}
+
 if ($m === 'POST' && $action === 'chamber') {
     $uid = require_role('Doctor');
     $in = read_json();

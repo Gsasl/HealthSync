@@ -126,7 +126,7 @@ const patient = {
         <div>Blood group <span class="badge bad">${esc(p.blood_group)}</span></div>
         <div>Emergency contact: ${esc(p.emergency_contact)}</div>
         <div class="muted small">NID ${esc(p.nid)}<br>${esc(p.address)}</div></div>
-      ${['Allergy', 'Chronic_Condition', 'Past_Surgery', 'Medication_History', 'External_Report'].map(k => `<div class="card"><h3>${label(k)}</h3>${h.filter(x => x.history_type === k).map(x => `<div style="overflow-wrap:anywhere">${safeLink(x.description)}${k === 'External_Report' ? ` <span class="muted small">${esc(x.description.split('/').pop())}</span>` : ''}</div>`).join('') || '<span class="muted">None recorded</span>'}</div>`).join('')}</div>`;
+      ${['Allergy', 'Chronic_Condition', 'Past_Surgery', 'Medication_History', 'External_Report'].map(k => `<div class="card"><h3>${label(k)}</h3>${h.filter(x => x.history_type === k).map(x => `<div class="row between"><span style="overflow-wrap:anywhere">${safeLink(x.description)}${k === 'External_Report' ? ` <span class="muted small">${esc(x.description.split('/').pop())}</span>` : ''}</span><button class="btn danger" data-act="delHistory" data-id="${x.history_id}">Remove</button></div>`).join('') || '<span class="muted">None recorded</span>'}</div>`).join('')}</div>`;
   },
   prescriptions() {
     return head('My prescriptions') + rxCards(API.prescriptions(p => p.patient_id === me()));
@@ -375,6 +375,7 @@ const actions = {
       <label class="f">Description (for a report or prescription scan, paste its link)<input name="text" maxlength="255" required></label>`,
       f => run(() => API.addHistory(me(), f.get('type'), f.get('text').trim()), 'Added to your record'));
   },
+  delHistory: el => confirm('Remove this health record entry?') && run(() => API.deleteHistory(num(el)), 'Removed from your record'),
   report(el) {
     modal(`<h3>Lab report for booking #${num(el)}</h3><label class="f">Report link<input name="url" type="url" maxlength="255" placeholder="https://" required></label>`,
       f => run(() => API.updateBooking(num(el), { report_url: f.get('url'), status: 'Report_Ready', admin_id: me() }), 'Report attached'));

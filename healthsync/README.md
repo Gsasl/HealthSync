@@ -1,39 +1,48 @@
-# HealthSync frontend
+# HealthSync (Live PHP + MariaDB App)
 
-HTML, CSS and vanilla JavaScript (ES6+). No React or any other framework, no npm, no install, no build step.
+**Stack:** HTML5, CSS3, Vanilla JavaScript (ES6+), Vanilla PHP 8.2 + PDO (raw prepared SQL, no ORM), MariaDB / MySQL (XAMPP).
 
-**Run it:** double-click `index.html`, or `python3 -m http.server -d frontend` and open http://localhost:8000
+> Note: `Site/frontend/` is only the static `localStorage` preview deployment. Run `healthsync/` for the live database-backed application.
 
-It runs on the seed data from `DB/HealthSync_db_1.sql` and keeps changes in the browser's localStorage. Use the demo buttons on the sign-in page. Passwords are not checked until a backend exists.
+## XAMPP + MariaDB Setup
 
-Light and dark mode. Layouts: bottom tabs on phones, icon rail on tablets, full sidebar on desktop.
+1. Copy the `healthsync/` folder into your XAMPP `htdocs/` directory (`htdocs/healthsync`).
+2. Start **Apache** and **MySQL/MariaDB** from the XAMPP Control Panel.
+3. Open **phpMyAdmin** (`http://localhost/phpmyadmin`) and import `Site/DB/HealthSync_db_1.sql` — this creates the `healthsync` database with 19 strict-3NF tables, 2 derived-attribute views (`v_user_age`, `v_order_totals`), and Dhaka seed data.
+4. Verify the database credentials in `healthsync/api/db.php` (defaults: host `localhost`, database `healthsync`, user `root`, empty password `''`).
+5. Open `http://localhost/healthsync/` in your browser.
 
-## Screens
+## Demo Accounts
 
-Every role also has a Profile screen.
+There are 6 one-click demo buttons on the sign-in page (or type any seeded email with any non-empty password):
+
+| Role | Name | Email |
+|---|---|---|
+| Patient | Rafiqul Islam | `rafiqul.islam@gmail.com` |
+| Doctor | Dr. Mahbubur Rahman | `dr.mahbub@healthsync.bd` |
+| Admin | Tanvir Ahmed | `tanvir.admin@healthsync.bd` |
+| Delivery Rider | Rahim Mia | `rahim.rider@healthsync.bd` |
+| Lab Collector | Sajib Hossain | `sajib.lab@healthsync.bd` |
+| Unverified Doctor | Dr. Arifur Rashid | `dr.arifur@healthsync.bd` |
+
+## Screens & Files
+
+Every role also has a Profile screen, and multi-role users (`Tanvir Ahmed`, `Dr. Mahbubur Rahman`) can switch active roles from the sidebar or Profile page.
 
 | Role | Screens |
 |---|---|
-| Patient | home with refill reminders, doctor search and booking, appointments, health record, prescriptions, medicines with cheaper generics, cart and checkout (Rx validated), orders, home lab tests |
-| Doctor | appointments, patient record, write prescription (allergy and duplicate-generic warnings), issued prescriptions with status, add/edit chambers |
-| Admin | analytics dashboard, orders and rider assignment, lab bookings and reports, inventory and expiry alerts, catalog (medicines, generic drugs, lab tests), prescription safety review, doctor verification |
-| Field staff | assigned deliveries or sample collections, status updates, availability |
+| Patient | Home with refill reminders, doctor search & booking, appointments, health record (add/remove entries), prescriptions, medicines with cheaper generics, cart & Rx-validated checkout, orders, home lab tests |
+| Doctor | Appointments, patient record, write prescription (allergy & duplicate-generic warnings), issued prescriptions with status, add/edit chambers |
+| Admin | Analytics dashboard, orders & rider assignment, lab bookings & reports, inventory & expiry alerts, catalog (medicines, generic drugs, lab tests), prescription safety review, doctor verification |
+| Field staff | Assigned deliveries or sample collections, status updates, availability toggle |
 
-## Files
-
-- `js/api.js` - the data layer. **Backend: replace the functions in `API` with `fetch()` calls.** Column names match the schema.
-- `js/app.js` - screens and routing
-- `js/data.js` - generated from the SQL: `python3 frontend/tools/sql_to_data.py`
-- `js/ux.js` - icons on buttons, page hints, home shortcuts, steps and illustrations
-- `css/style.css` - styles
-- `fonts/` - Inter, bundled so it works offline
-
-## Notes for the backend
-
-- almost all data goes through `js/api.js`, but the profile page in `js/app.js` reads the role tables from `db` directly (look for `db[t]`). move that into the api when you hook it up.
-- All checks here (roles, Rx validation, stock, slot uniqueness, verified doctor) are for the UI only. The server must enforce them again.
-- `Prescription.doctor_id` is `NOT NULL`, so a patient-uploaded prescription scan cannot validate an order. Scans are stored as `External_Report` history for now.
-- There is no discount column, so the UI has price editing but no discounts.
+- `index.html` — app shell (`?v=12` cache-busting)
+- `api/*.php` — PDO endpoints (`db.php`, `auth.php`, `users.php`, `appointments.php`, `medicines.php`, `prescriptions.php`, `orders.php`, `labs.php`, `admin.php`)
+- `js/api.js` — `fetch()` data layer talking to `api/*.php`
+- `js/app.js` — screens, router, modals, and actions
+- `js/ux.js` — icons, page hints, home shortcuts, step indicators, and illustrations
+- `css/style.css` — light/dark responsive styles
+- `fonts/` — Inter, bundled so it works offline
 
 Icons are [Solar](https://icon-sets.iconify.design/solar/) by 480 Design, CC BY 4.0.
 

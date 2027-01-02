@@ -172,6 +172,10 @@ const API = {
     await req('users.php?action=history', { body: { patient_id, history_type, description } });
     await API.refreshUsers();
   },
+  async deleteHistory(history_id) {
+    await req('users.php?action=delete_history', { method: 'DELETE', body: { history_id } });
+    await API.refreshUsers();
+  },
   patient: id => ({ ...state.Patient.find(p => p.user_id === id), ...API.user(id) }),
 
   /* medicines & stock */
