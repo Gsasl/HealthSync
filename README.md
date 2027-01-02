@@ -23,7 +23,7 @@ HealthSync is an all-in-one digital healthcare and e-pharmacy web platform built
   * **No Double-Booking:** Occupied appointment slots are blocked at both the PHP API and database `UNIQUE` constraint levels.
   * **Prescription Safety Warnings:** Cross-table SQL checks flag patient allergies and duplicate generic drugs prescribed by different doctors.
   * **Prescription & Expiry Checks:** Restricted medicines require an active prescription, expired stock is never counted, and checkout deducts the oldest usable batch first (FEFO) inside a row-locked transaction.
-* **Technical Focus (CSE370 Compliance):**
+* **Technical Focus (Compliance):**
   * Built with vanilla HTML, CSS, JavaScript, and PHP (PDO) using **raw SQL only**—no frameworks and no ORMs.
   * Backed by a strictly normalized (**3NF**) MariaDB database with **19 InnoDB tables**, **27 foreign keys**, **2 SQL views** (`v_user_age`, `v_order_totals`), full CRUD (`GET`, `POST`, `PATCH`, `DELETE`), and **6 multi-table ACID transactions**.
 
