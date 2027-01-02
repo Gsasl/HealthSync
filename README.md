@@ -88,7 +88,7 @@ HealthSync/
 └── wrangler.jsonc                     # Static preview deployment config
 ```
 
-> **Evaluator Note:** Run **`healthsync/`** on XAMPP + MariaDB for full PHP/PDO database evaluation. `Site/frontend/` is only a standalone static preview and is not connected to MariaDB.
+> **Note:** Run **`healthsync/`** on XAMPP + MariaDB for full PHP/PDO database testing. `Site/frontend/` is only a standalone static preview and is not connected to MariaDB.
 
 ---
 
